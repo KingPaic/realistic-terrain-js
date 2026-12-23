@@ -1,12 +1,12 @@
 // realistic-terrain-js: public API.
 (function (root) {
   'use strict';
-  const node = typeof module !== 'undefined' && module.exports, core = node ? require('./core.js') : root.creaRilievo, ex = node ? require('./export.js') : root.TerrainExport;
+  const node = typeof module !== 'undefined' && module.exports, core = node ? require('./core.js') : root.creaRilievo, ex = node ? require('./export.js') : root.TerrainExport, soil = node ? require('./ground.js') : root.TerrainGround;
   const TYPES = { mountains: 'catena', hills: 'colline', coast: 'costa', continent: 'continente', pangea: 'pangea', islands: 'isole', fjords: 'fiordi', canyon: 'canyon', atoll: 'atollo', amazon: 'amazzonia', word: 'scritta' };
   // columns, rows, metres per cell
   const SIZES = { S: [201, 133, 25], M: [401, 265, 25], L: [601, 397, 25], '100km': [901, 595, 1000 / 9], '1000km': [1001, 661, 1000] };
   // Big maps: the erosion runs on 25 m cells, then lengths and heights are stretched. top: height of a full-scale peak, metres
-  const BIG = { '100km': { level: 1, top: { atoll: 900, amazon: 975, canyon: 2300, fjords: 1900, islands: 2600, word: 2600, other: 3400 } }, '1000km': { level: 2, top: { islands: 4200, word: 4200, other: 5600 } } };
+  const BIG = { '100km': { level: 1, top: { atoll: 1100, amazon: 900, canyon: 2900, fjords: 2600, islands: 2400, hills: 1900, coast: 2700, word: 2600, mountains: 4300, other: 3400 } }, '1000km': { level: 2, top: { atoll: 2200, amazon: 6200, canyon: 4100, fjords: 2450, islands: 3800, hills: 3300, coast: 4600, word: 4200, other: 5600 } } };
   // Turns the stages reported by the core into a film: heights in metres on one grid, which covers exactly the finished map
   const LABEL = { plateau: 'A plateau', route: 'Water finds its way to one river', channels: 'Rivers cut down, side canyons climb', walls: 'Walls retreat, layer by layer', tops: 'Ice widens the valleys', ice: 'Ice widens the valleys', floors: 'Rivers widen the valley floors', plain: 'Sediment fills the plains', sea: 'The sea floods the valleys', beach: 'Beaches close the bays', last: 'Finishing touches' };
   const LEVEL = ['Land rises while rivers cut it', 'Finer valleys', 'Finest valleys'];
@@ -19,7 +19,7 @@
     // final: the finished heights in metres; up: stretch of the heights on big maps
     const film = (final, up, C, max) => {
       const cell = (W - 1) * C / (w - 1), end = fit(final, W, H, G), steps = [], add = (z, label, rivers) => steps.push({ label, width: w, height: h, cellSize: cell, heights: z, maxHeight: max, type, rivers }), metres = z => up === 1 ? z : z.map(v => v > 0 ? v * up : v);
-      const er = raw.filter(s => s.name === 'erosion'), rest = raw.filter(s => s.name !== 'erosion'), known = type === 'amazon' || type === 'atoll', goal = top(rest.length && rest[0].name === 'scaled' ? metres(rest[0].z) : end), sizes = [...new Set(er.map(s => s.level))], n0 = er.filter(s => s.level === sizes[0]).length;
+      const er = raw.filter(s => s.name === 'erosion'), rest = raw.filter(s => s.name !== 'erosion'), known = (type === 'amazon' || type === 'atoll') && up === 1, goal = top(rest.length && rest[0].name === 'scaled' ? metres(rest[0].z) : end), sizes = [...new Set(er.map(s => s.level))], n0 = er.filter(s => s.level === sizes[0]).length;
       er.forEach((s, j) => { const k = known ? 1 : goal / top(s.z) * (n0 > 20 && s.level === sizes[0] ? 0.25 + 0.75 * Math.min(1, j / 22) : 1); add(s.z.map(v => v > 0 ? v * k : v), known || n0 < 20 && sizes.length === 1 ? 'Streams cut the land' : LEVEL[Math.min(2, sizes.indexOf(s.level))]); });
       let from = steps.length ? steps[steps.length - 1].heights : null; const blend = (to, label, n) => { if (from) for (let k = 1; k <= n; k++) add(k === n ? to : mix(from, to, k / n), label); else add(to, label); from = to; };
       const by = {}; for (const s of rest) by[s.name] = s;
@@ -44,16 +44,18 @@
   function generateTerrain(o) {
     o = Object.assign({ type: 'mountains', seed: 1, size: 'M', plains: false }, o);
     if (!TYPES[o.type]) throw new Error('Unknown type "' + o.type + '". Use: ' + Object.keys(TYPES).join(', '));
-    const s = SIZES[o.size] || SIZES.M, W = o.width | 0 || s[0], H = o.height | 0 || s[1], big = BIG[o.size], C = +o.cellSize || s[2]; if (big && !(big.top[o.type] || o.type in { mountains: 1, continent: 1, pangea: 1 })) throw new Error('"' + o.type + '" does not exist at ' + o.size + ': use mountains, continent, pangea, islands or word'); if (W < 64 || H < 64 || W * H > 4e6 || !(C > 0)) throw new Error('Size must be 64x64 to 4 million cells, cellSize > 0');
-    const k = TYPES[o.type], opt = { pianure: !!o.plains && !big, grande: big ? big.level : 0 }, G = big ? 25 : C, flat = o.type in { canyon: 1, atoll: 1, amazon: 1 }, seed = o.seed | 0, rec = o.steps ? recorder(o.type, W, H, G) : null; if (rec) core.registra(rec.see); let e; try { e = k === 'catena' ? core.prova.catena(seed, W, H, G, opt) : k === 'colline' || k === 'costa' ? core.prova[k](seed, W, H, G) : k === 'canyon' && !opt.pianure ? core.prova.canyon(seed, W, H, G) : k === 'isole' && !opt.pianure && !big ? core.prova.arcipelago(seed, W, H, G) : k === 'fiordi' && !opt.pianure && !big ? core.prova.fiordi(seed, W, H, G) : k === 'amazzonia' ? core.prova.amazzonia(seed, W, H, G) : k === 'scritta' ? core.prova.scritta(seed, W, H, G, String(o.word || 'HELLO'), opt) : core(seed, k, W, H, G, opt); } finally { core.registra(null); }
+    const s = SIZES[o.size] || SIZES.M, W = o.width | 0 || s[0], H = o.height | 0 || s[1], big = BIG[o.size], C = +o.cellSize || s[2]; if (W < 64 || H < 64 || W * H > 4e6 || !(C > 0)) throw new Error('Size must be 64x64 to 4 million cells, cellSize > 0');
+    const k = TYPES[o.type], opt = { pianure: !!o.plains && !big, grande: big ? big.level : 0 }, G = big ? 25 : C, REGION = { mountains: big && big.level === 1 && 'monti', hills: 'colline', coast: 'costa', fjords: 'fiordi', canyon: 'canyon', amazon: 'amazzonia', islands: 'arcipelago', atoll: 'atollo' }, seed = o.seed | 0, rec = o.steps ? recorder(o.type, W, H, G) : null; if (rec) core.registra(rec.see); core.scorda(); let e; try { e = big && REGION[o.type] ? core.prova.regione(seed, REGION[o.type], W, H, big.level) : k === 'catena' ? core.prova.catena(seed, W, H, G, opt) : k === 'colline' || k === 'costa' ? core.prova[k](seed, W, H, G) : k === 'canyon' && !opt.pianure ? core.prova.canyon(seed, W, H, G) : k === 'isole' && !opt.pianure && !big ? core.prova.arcipelago(seed, W, H, G) : k === 'fiordi' && !opt.pianure && !big ? core.prova.fiordi(seed, W, H, G) : k === 'amazzonia' ? core.prova.amazzonia(seed, W, H, G) : k === 'scritta' ? core.prova.scritta(seed, W, H, G, String(o.word || 'HELLO'), opt) : core(seed, k, W, H, G, opt); } finally { core.registra(null); }
     let hi = 0; for (const v of e) if (v > hi) hi = v;
     // big maps: the highest point gets a real height for that scale, 80 to 100% of the maximum depending on the seed
-    const up = !big ? 1 : flat ? big.top[o.type] / 650 : (big.top[o.type] || big.top.other) * (0.8 + 0.2 * Math.abs(seed * 0.618034 % 1)) / ((hi - 0.43) / 0.57 * 650);
+    const up = !big ? 1 : (big.top[o.type] || big.top.other) * (0.8 + 0.2 * Math.abs(seed * 0.618034 % 1)) / ((hi - 0.43) / 0.57 * 650);
     const z = new Float32Array(e.length); let max = 0, land = 0; for (let i = 0; i < z.length; i++) { z[i] = e[i] > 0.43 ? (e[i] - 0.43) / 0.57 * 650 * up : Math.min(-0.5, (e[i] - 0.43) / 0.43 * 120); if (z[i] > max) max = z[i]; if (z[i] > 0) land++; }
     const f = core.fiumi(z, W, H, C, o.riverArea || 640 * C * C / 1e6);
-    const out = { type: o.type, seed, width: W, height: H, cellSize: C, heights: z, maxHeight: max, stretch: C / 25 / up, landShare: land / z.length, rivers: f.fiumi.map(r => ({ order: r.ordine, points: r.punti })), flow: f.area };
+    const out = { type: o.type, seed, width: W, height: H, cellSize: C, heights: z, maxHeight: max, stretch: C / 25 / up, landShare: land / z.length, rivers: f.fiumi.map(r => ({ order: r.ordine, points: r.punti })), flow: f.area }; const rk = core.roccia();
+    if (rk) { const q = out.hardness = new Float32Array(W * H), s = G / rk.dx; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const X = Math.max(0, Math.min(rk.w - 1.001, (rk.w - 1) / 2 + (x - (W - 1) / 2) * s)), Y = Math.max(0, Math.min(rk.h - 1.001, (rk.h - 1) / 2 + (y - (H - 1) / 2) * s)), i = (Y | 0) * rk.w + (X | 0), u = X % 1, v = Y % 1; q[y * W + x] = -Math.log(Math.max(1e-6, (rk.k[i] * (1 - u) + rk.k[i + 1] * u) * (1 - v) + (rk.k[i + rk.w] * (1 - u) + rk.k[i + rk.w + 1] * u) * v) / 0.02); } }   // 0 = average rock, above = harder
+    Object.assign(out, soil.ground(out));
     if (rec) out.steps = rec.film(z, up, C, max); return out;
   }
-  const api = Object.assign({ generateTerrain, stepRivers, TYPES: Object.keys(TYPES), SIZES }, ex);
+  const api = Object.assign({ generateTerrain, stepRivers, TYPES: Object.keys(TYPES), SIZES, ROCKS: soil.ROCKS }, ex);
   if (node) module.exports = api; root.RealisticTerrain = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

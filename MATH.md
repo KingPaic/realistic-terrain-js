@@ -117,3 +117,21 @@ Known misses: rivers are too concave (steep at the top, flat at the bottom), can
 - R. Barnes, C. Lehman, D. Mulla, *Priority-Flood: An optimal depression-filling and watershed-labeling algorithm for digital elevation models*, Computers & Geosciences, 2014.
 - G. Cordonnier and others, [*Large Scale Terrain Generation from Tectonic Uplift and Fluvial Erosion*](https://hal.archives-ouvertes.fr/hal-01262376), Computer Graphics Forum, 2016.
 - W. B. Langbein, L. B. Leopold, *River Meanders: Theory of Minimum Variance*, USGS Professional Paper 422-H, 1966.
+
+## Big maps
+
+At 100 km and 1000 km the same erosion law runs on a map with a direction: one side is mountains, the opposite side is the sea or a plain, and the other two sides are divides, so water can only leave from the low side. Plateaus are only cut where the upstream area passes a threshold, which leaves flat tops between the canyons.
+
+Lowland rivers meander with the sine-generated curve of Langbein and Leopold (1966): the direction swings along the course as
+
+$$\theta(s) = \omega \sin(2\pi s / L)$$
+
+with some noise on both numbers. Each bed is then laid a few metres below the real plain and always descends, so the water cannot take a short cut.
+
+## Water in the viewer
+
+Flow between two cells follows Bates, Horritt and Fewtrell (2010), with Manning friction:
+
+$$q' = \frac{q + g h \Delta t S}{1 + g \Delta t n^2 |q| / h^{7/3}}$$
+
+where q is the flow per metre of width, h the depth of the flow, S the slope of the water surface and n the roughness. A cell never gives more water than it holds.

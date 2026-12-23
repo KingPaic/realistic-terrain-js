@@ -246,7 +246,9 @@ table{border-collapse:collapse;min-width:600px;width:100%;font-variant-numeric:t
     for (let j = N - 1; j >= 0; j--) { const i = ord[j], r = dir[i]; if (r >= 0) acc[r] += acc[i]; }
   }
   // Registratore facoltativo delle fasi (creaRilievo.registra): riceve il nome della fase e la griglia, non cambia mai la mappa
-  let film = null;
+  let film = null, roccia_ = null; const tieni = (G, K) => { roccia_ = { k: Float32Array.from(K), w: G.w, h: G.h, dx: G.dx }; };
+  // pieghe: strati duri e teneri inclinati, a fasce lunghe (Appennino, Appalachi). Ogni seme ha le sue: a volte fortissime, a volte assenti
+  function strati(seed, LY) { const r = caso(seed * 29 + 3), n = rumore(seed + 401), a = r() * 3.14, c = Math.cos(a), s = Math.sin(a), f = r() < 0.5 ? 0.3 + 0.55 * r() : 0, l = LY * (0.09 + 0.13 * r()), l2 = l * (0.52 + 0.2 * r()), zona = r() * 90; return (x, y) => { if (!f) return 1; const q = (x * c + y * s) + l * 0.9 * n(x / (l * 3), y / (l * 3), 3), m = smooth(-0.35, 0.35, n(x / (LY * 0.8) + zona, y / (LY * 0.8), 2)); return Math.exp(f * m * (0.75 * Math.sin(q / l * 6.283) + 0.55 * Math.sin(q / l2 * 6.283 + zona))); }; }
   // Un passo: sollevamento + scavo dei fiumi (E = K A^0,45 S), risolto dalla foce verso monte. A0: area del versante, sotto la quale non c'e' un torrente.
   function erodi(G, dt, U, K, A0, soglia) {
     acqua(G); const { w, dx, N, z, f, dir, acc, ord, base } = G, a1 = dx * dx;
@@ -453,7 +455,7 @@ table{border-collapse:collapse;min-width:600px;width:100%;font-variant-numeric:t
     // piana alluvionale attorno a ogni sito: il terreno sale adagio e poi sempre piu' ripido, come ai piedi dei monti veri
     const piana = (x, y) => { let b = 1e9; for (const s of P.siti) { const d = Math.hypot(x - s[0], y - s[1]) * (1 + 0.3 * P.nB(x / 800, y / 800, 2)), e = Math.max(0, d - (tg ? 230 : 330)); b = Math.min(b, 14 + d * 0.012 + e * e / (tipo === 'fiordi' ? 1000 : tg ? 1800 : 700)); } return b; };
     const kConca = 0.55, alza = (x, y) => Math.max(0.03, P.alza(x, y)) * (1 - kConca * conca(x, y));
-    const roccia = (x, y) => Math.exp(0.55 * P.nK(x / 2600, y / 2600, 3)) * (1 + 0.8 * conca(x, y));   // rocce tenere e dure
+    const pieghe = opz.pianure === false ? strati(seed, LY) : () => 1, roccia = (x, y) => pieghe(x, y) * Math.exp(0.55 * P.nK(x / 2600, y / 2600, 3)) * (1 + 0.8 * conca(x, y));   // rocce tenere e dure
 
     if (tipo === 'atollo') G = faiAtollo(G); else if (tipo === 'canyon') G = faiCanyon(G); else G = faiMonti(G);
     const { z, N } = G;
@@ -508,7 +510,7 @@ table{border-collapse:collapse;min-width:600px;width:100%;font-variant-numeric:t
         for (let i = 0; i < G.N; i++) { U[i] *= 0.52 * k; K[i] *= 0.02; if (G.base[i]) G.z[i] = -P.annega; else G.z[i] = Math.max(-P.annega + 0.1, G.z[i] + mosso[i] * (m === 2 ? 7 : 3)); }
         for (let s = 0; s < (m === 2 ? (fj ? 4 : 12) : (fj ? 3 : 5)); s++) { erodi(G, m === 2 ? 10 : 5, U, K, P.A0, 0); frane(G, P.taglio, 1); }
       }
-      acqua(G);
+      acqua(G); tieni(G, K);
       if (tipo === 'fiordi') ghiacci(G); else {
         // fondovalle: i fiumi grandi spianano una striscia larga in proporzione alla portata
         const c = []; for (let i = 0; i < G.N; i++) { const A = G.acc[i] * cella * cella; if (!G.base[i] && A > 4e5) { const q = 55 * Math.pow(A / 1e6, 0.42) * (tipo === 'isole' ? 0.8 : 1.5) * (P.gr ? 0.5 / P.gr : 1); c.push({ i, z: G.z[i] + 0.3, r: Math.min(q, 330), t: 0.025, p: 1 }); } } scava(G, c);
@@ -637,7 +639,7 @@ table{border-collapse:collapse;min-width:600px;width:100%;font-variant-numeric:t
     const tx = (r() - 0.5) * 0.16, ty = (r() - 0.5) * 0.16;
     for (let i = 0; i < N; i++) { const [x, y] = met(i), n = nA(x / 5200 + 5, y / 5200, 3), gr = nB(x / 1900, y / 1900 + 4, 4); let v = 0.76 + tx * x / LX * 2 + ty * y / LY * 2 + 0.13 * n; v += 0.04 * smooth(0.02, 0.14, gr) + 0.07 * smooth(0.36, 0.44, gr) + 0.03 * nK(x / 700, y / 700, 3); P0[i] = Hp * v; G.base[i] = src[i]; G.z[i] = src[i] ? 0 : P0[i] - Hp * 0.34 * Math.exp(-dF[i] / 1500) + 5 * nK(x / 160, y / 160, 2); }
     if (film) film('plateau', G, P0);
-    irregolare(G, seed + 3, 0.95); const U = new Float32Array(N), K = new Float32Array(N); for (let i = 0; i < N; i++) { const [x, y] = met(i); K[i] = 0.02 * Math.exp(0.9 * nK(x / 2100 + 7, y / 2100, 3)); }
+    irregolare(G, seed + 3, 0.95); const U = new Float32Array(N), K = new Float32Array(N); for (let i = 0; i < N; i++) { const [x, y] = met(i); K[i] = 0.02 * Math.exp(0.9 * nK(x / 2100 + 7, y / 2100, 3)); } tieni(G, K);
     for (let s = 0; s < 9; s++) erodi(G, 1.1, U, K, 0, 0); acqua(G);
     if (film) film('route', G, G.z.map((v, i) => src[i] ? T[i] : v + 8));
     // altopiano appena inciso
@@ -660,7 +662,7 @@ table{border-collapse:collapse;min-width:600px;width:100%;font-variant-numeric:t
   }
   // colline: versanti larghi e morbidi, rocce dure e tenere molto diverse, e pianure riempite dai fiumi da cui spuntano i colli
   function colline(seed, W, H, cella) {
-    const r = caso(seed * 57 + 13), nA = rumore(seed + 31), nB = rumore(seed + 32), nK = rumore(seed + 33), w0 = Math.round(W * 1.3), h0 = Math.round(H * 1.3), w = Math.ceil(w0 / 2), h = Math.ceil(h0 / 2), dx = cella * 2; let G = griglia(w, h, dx); const N = G.N, LX = (w - 1) * dx, LY = (h - 1) * dx;
+    const r = caso(seed * 57 + 13), nA = rumore(seed + 31), nB = rumore(seed + 32), nK = rumore(seed + 33), w0 = Math.round(W * 1.3), h0 = Math.round(H * 1.3), w = Math.ceil(w0 / 2), h = Math.ceil(h0 / 2), dx = cella * 2; let G = griglia(w, h, dx); const N = G.N, LX = (w - 1) * dx, LY = (h - 1) * dx, pieghe = strati(seed, LY);
     const isolati = r() < 0.4, Hp = (isolati ? 370 : 350) + 170 * r(), U = new Float32Array(N), K = new Float32Array(N), met = i => [(i % w) * dx - LX / 2, ((i / w) | 0) * dx - LY / 2], T = new Uint8Array(N);
     const ang = r() * 3.14, c = Math.cos(ang), s = Math.sin(ang), lato = r() < 0.5 ? -1 : 1, R = Math.hypot(LX, LY) / 2;
     // fiumi di valle: uno grande di lato, un altro dalla parte opposta
@@ -669,10 +671,10 @@ table{border-collapse:collapse;min-width:600px;width:100%;font-variant-numeric:t
     for (let i = 0; i < N; i++) {
       const [x, y] = met(i), px = x + 420 * nB(x / 1700, y / 1700, 3), py = y + 420 * nB(x / 1700 + 9, y / 1700, 3); let u = 0.55 + 0.75 * smooth(-0.5, 0.6, nA(x / 5200, y / 5200, 2));
       if (isolati) { u = 0.02; for (const [a, b, q, f, g, e] of colli) { const m = Math.cos(g), n = Math.sin(g), X = ((px - a) * m + (py - b) * n) / e, Y = (-(px - a) * n + (py - b) * m) * Math.sqrt(e); u += f * Math.exp(-(X * X + Y * Y) / (q * q)); } }
-      U[i] = u * 0.5; K[i] = 0.02 * Math.exp(1.1 * nK(x / 1700, y / 1700, 3)); G.base[i] = T[i]; G.z[i] = T[i] ? 0 : (isolati ? 60 * u : 70) + 45 * nB(x / 2100, y / 2100 + 3, 4);
+      U[i] = u * 0.5; K[i] = 0.02 * Math.exp(1.1 * nK(x / 1700, y / 1700, 3)) * pieghe(x, y); G.base[i] = T[i]; G.z[i] = T[i] ? 0 : (isolati ? 60 * u : 70) + 45 * nB(x / 2100, y / 2100 + 3, 4);
     }
     for (let i = 0; i < N; i++) { const x = i % w, y = (i / w) | 0; if (!x || !y || x === w - 1 || y === h - 1) G.z[i] = isolati ? 0 : G.z[i] * 0.5; }
-    irregolare(G, seed + 4, 0.9); for (let k = 0; k < 46; k++) { erodi(G, 22, U, K, 4.2e4, 0); frane(G, isolati ? 0.4 : 0.5, 1); liscia(G, 0.27, 1); }
+    tieni(G, K); irregolare(G, seed + 4, 0.9); for (let k = 0; k < 46; k++) { erodi(G, 22, U, K, 4.2e4, 0); frane(G, isolati ? 0.4 : 0.5, 1); liscia(G, 0.27, 1); }
     const v = Float32Array.from(G.z).sort(), k = Hp / Math.max(1, v[(N * 0.998) | 0]); for (let i = 0; i < N; i++) G.z[i] *= k; if (film) film('scaled', G);
     // fondovalle larghi in proporzione alla portata
     acqua(G); const cc = []; for (let i = 0; i < N; i++) { const A = G.acc[i] * dx * dx / 1e6; if (T[i] || A > 0.5) cc.push({ i, z: G.z[i] + 0.3, r: T[i] ? 150 + 170 * nB((i % w) / 45, ((i / w) | 0) / 45 + 7, 2) : Math.min(150, 32 * Math.pow(A, 0.5)), t: 0.03, p: 1 }); } scava(G, cc);
@@ -704,7 +706,7 @@ table{border-collapse:collapse;min-width:600px;width:100%;font-variant-numeric:t
   }
   // paesaggio scavato dai fiumi su celle doppie, poi allagato fino a lasciare la quota di terra voluta
   function allagato(G, seed, U, K, o) {
-    const N = G.N, dx = G.dx; irregolare(G, seed + 4, 0.9); for (let k = 0; k < o.passi; k++) { erodi(G, 22, U, K, o.A0, 0); frane(G, o.taglio, 1); liscia(G, o.creep, 1); }
+    const N = G.N, dx = G.dx; tieni(G, K); irregolare(G, seed + 4, 0.9); for (let k = 0; k < o.passi; k++) { erodi(G, 22, U, K, o.A0, 0); frane(G, o.taglio, 1); liscia(G, o.creep, 1); }
     const v = Float32Array.from(G.z).sort(), k0 = 1 / Math.max(1, v[(N * 0.998) | 0]); for (let i = 0; i < N; i++) G.z[i] *= k0 * o.alto; if (film) film('scaled', G);
     const cx = []; for (let y = (G.h * 0.115) | 0; y < G.h * 0.885; y++) for (let x = (G.w * 0.115) | 0; x < G.w * 0.885; x++) cx.push(G.z[y * G.w + x]); cx.sort((a, b) => a - b); const q = cx[Math.floor((1 - o.terra) * (cx.length - 1))];
     for (let i = 0; i < N; i++) G.z[i] -= q;
@@ -716,12 +718,12 @@ table{border-collapse:collapse;min-width:600px;width:100%;font-variant-numeric:t
   function costa(seed, W, H, cella) {
     const r = caso(seed * 71 + 3), nA = rumore(seed + 41), nB = rumore(seed + 42), nK = rumore(seed + 43), w0 = Math.round(W * 1.3), h0 = Math.round(H * 1.3); let G = griglia(Math.ceil(w0 / 2), Math.ceil(h0 / 2), cella * 2);
     const { w, h, dx, N } = G, LX = (w - 1) * dx, LY = (h - 1) * dx, ang = (r() < 0.5 ? 1.57 : -1.57) + (r() - 0.5) * 1.5, c = Math.cos(ang), s = Math.sin(ang), stile = r(), terra = 0.6 + 0.18 * r(), roccia = stile < 0.4, U = new Float32Array(N), K = new Float32Array(N), met = i => [(i % w) * dx - LX / 2, ((i / w) | 0) * dx - LY / 2];
-    const lung = Math.abs(c) * LX + Math.abs(s) * LY, cresta = lung * (0.12 + 0.2 * r()), promo = [0, 1, 2].map(() => [(r() - 0.5) * 1.3, 0.35 + 0.5 * r(), 500 + 900 * r()]), gx = r() * 40;
+    const lung = Math.abs(c) * LX + Math.abs(s) * LY, cresta = lung * (0.12 + 0.2 * r()), pieghe = strati(seed, LY), promo = [0, 1, 2].map(() => [(r() - 0.5) * 1.3, 0.35 + 0.5 * r(), 500 + 900 * r()]), gx = r() * 40;
     for (let i = 0; i < N; i++) {
       const [x, y] = met(i), px = x + 500 * nB(x / 2300, y / 2300, 3), py = y + 500 * nB(x / 2300 + 9, y / 2300, 3), a = px * c + py * s, b = -px * s + py * c, e = a / lung + 0.5;   // e: 0 al largo, 1 all'interno
       let u = 0.06 + 0.55 * smooth(0.1, 0.75, e) + 0.75 * Math.exp(-(((a - cresta - 700 * nA(b / 4200, gx, 2)) / 900) ** 2)) * (0.7 + 0.6 * nA(b / 2600, gx + 5, 2)) + 0.35 * nA(x / 3600, y / 3600, 2);
       for (const [q, f, l] of promo) u += f * 0.6 * Math.exp(-(((b - q * lung) / l) ** 2)) * smooth(-0.05, 0.25, e) * smooth(0.75, 0.4, e);
-      U[i] = Math.max(0.02, u) * 0.5; K[i] = 0.02 * Math.exp(0.9 * nK(x / 1700, y / 1700, 3)); const X = i % w, Y = (i / w) | 0, orlo = !X || !Y || X === w - 1 || Y === h - 1; G.base[i] = e < 0.02 || orlo && e < 0.5 ? 1 : 0; G.z[i] = G.base[i] ? 0 : 60 * e + 40 * nB(x / 2100, y / 2100 + 3, 4) + 30; if (orlo && !G.base[i]) G.z[i] *= 0.6;
+      U[i] = Math.max(0.02, u) * 0.5; K[i] = 0.02 * Math.exp(0.9 * nK(x / 1700, y / 1700, 3)) * pieghe(x, y); const X = i % w, Y = (i / w) | 0, orlo = !X || !Y || X === w - 1 || Y === h - 1; G.base[i] = e < 0.02 || orlo && e < 0.5 ? 1 : 0; G.z[i] = G.base[i] ? 0 : 60 * e + 40 * nB(x / 2100, y / 2100 + 3, 4) + 30; if (orlo && !G.base[i]) G.z[i] *= 0.6;
     }
     allagato(G, seed, U, K, { passi: 42, A0: 3e4, taglio: 0.6, creep: 0.16, alto: 620 + 260 * r(), terra, valle: 38, pieno: 0.88 }); liscia(G, 0.4, 1);
     spiagge(G, roccia ? 120 : 260 + 220 * r(), roccia ? 2 : 8, nA); const m = 4; for (let i = 0; i < N; i++) if (G.z[i] > 0) { const d = G.z[i] - 3; G.z[i] = Math.max(1.2, 0.6 + (d > 60 ? d : m * Math.log1p(Math.exp(d / m)))); }
@@ -754,7 +756,7 @@ table{border-collapse:collapse;min-width:600px;width:100%;font-variant-numeric:t
     for (const q of corsoLibero(r, nA, nB, [-c * R - s * off, -s * R + c * off], [c * R - s * off, s * R + c * off], 0.7, 2600, 25)) { const X = Math.round((q[0] + LX / 2) / dx), Y = Math.round((q[1] + LY / 2) / dx); if (X >= 0 && Y >= 0 && X < w && Y < h) G.base[Y * w + X] = 1; }
     const T = Uint8Array.from(G.base);
     for (let i = 0; i < N; i++) { const [x, y] = met(i), X = i % w, Y = (i / w) | 0; if (!X || !Y || X === w - 1 || Y === h - 1) G.base[i] = 1; U[i] = (0.6 + 0.45 * nA(x / 3000, y / 3000, 2)) * 0.5; K[i] = 0.02 * Math.exp(0.8 * nK(x / 1500, y / 1500, 3)); G.z[i] = G.base[i] ? 0 : 60 + 50 * nB(x / 1800, y / 1800, 4); }
-    irregolare(G, seed + 4, 0.9); for (let k = 0; k < 40; k++) { erodi(G, 22, U, K, 4e4, 0); frane(G, 1.0, 1); liscia(G, 0.12, 1); }
+    tieni(G, K); irregolare(G, seed + 4, 0.9); for (let k = 0; k < 40; k++) { erodi(G, 22, U, K, 4e4, 0); frane(G, 1.0, 1); liscia(G, 0.12, 1); }
     const v = Float32Array.from(G.z).sort(), k0 = (alto ? 900 : 760 + 150 * r()) / Math.max(1, v[(N * 0.998) | 0]); for (let i = 0; i < N; i++) G.z[i] *= k0; if (film) film('scaled', G);
     if (alto) { for (let i = 0; i < N; i++) { const [x, y] = met(i), t = 470 + 230 * nA(x / 3300 + 7, y / 3300, 3) + 90 * nB(x / 1100, y / 1100 + 7, 3), d = (G.z[i] * 1.5 + 90 - t) / 70; if (!G.base[i]) G.z[i] = Math.max(2, t - 70 * Math.log1p(Math.exp(-Math.min(40, d))) + (d > 0 ? 0.22 * (G.z[i] * 1.5 + 90 - t) : 0)); } liscia(G, 0.6, 5); }
     acqua(G);
@@ -762,6 +764,91 @@ table{border-collapse:collapse;min-width:600px;width:100%;font-variant-numeric:t
     const cc = []; for (let i = 0; i < N; i++) { const A = T[i] ? 3e7 : G.acc[i] * dx * dx, X = i % w, Y = (i / w) | 0; if (T[i] || A > (alto ? 1.2e6 : 3.2e5) && !G.base[i]) { const q = Math.pow(Math.min(A, 3e7) / 1e6, 0.33), l = Math.min(largo, (alto ? 130 : 205) * q) * (1 + 0.3 * nA(X / 26, Y / 26, 2)); const nasce = alto && !T[i] ? smooth(1.2e6, 5e6, A) : 1; cc.push({ i, z: G.z[i] - (alto && !T[i] ? 75 * nasce : 50 * Math.min(2.2, q)), r: l * 1.75, w: l, t: alto && !T[i] ? 24 + 40 * nasce : 62 + 18 * q, p: 2 }); } } scava(G, cc);
     frane(G, 1.25, 1); if (alto) liscia(G, 0.6, 3); else liscia(G, 0.35, 1); if (film) film('ice', G); const cx = []; for (let y = (h * 0.115) | 0; y < h * 0.885; y++) for (let x = (w * 0.115) | 0; x < w * 0.885; x++) cx.push(G.z[y * w + x]); cx.sort((a, b) => a - b); const mare = cx[Math.floor((1 - terra) * (cx.length - 1))]; for (let i = 0; i < N; i++) G.z[i] -= mare; if (film) film('sea', G);
     return rifinisci(G, w0, h0, W, H, cella, nK, nA, 6, 25, 14);
+  }
+  // ---------------------------------------------------------------- regioni: 100 km e 1000 km
+  // Stesse leggi delle mappe piccole, ma la mappa contiene tutta la storia: i monti che danno l'acqua, le terre che il fiume attraversa, il mare.
+  // Lunghezze in celle da 25 m "finte" (index.js allarga poi lunghezze e quote). gr: 1 = 100 km, 2 = 1000 km. Rende metri finti, mare <= 0
+  function regione(seed, tipo, W, H, gr) {
+    const r = caso(seed * 137 + tipo.length * 31 + gr), nA = rumore(seed + 81), nB = rumore(seed + 82), nK = rumore(seed + 83), w1 = Math.round(W * 1.12), h1 = Math.round(H * 1.12), LX = (w1 - 1) * 25, LY = (h1 - 1) * 25, big = gr === 2;
+    const livello = m => { const w = Math.round((w1 - 1) / m) + 1, h = Math.round((h1 - 1) / m) + 1; return [w, h, LX / (w - 1)]; }, tra = (a, b) => a + (b - a) * r();
+    const ang = (r() < 0.5 ? 0 : Math.PI) + (r() < 0.3 ? 1.57 : 0) + (r() - 0.5) * 0.9, c = Math.cos(ang), s = Math.sin(ang), lung = Math.abs(c) * LX + Math.abs(s) * LY, largh = Math.abs(s) * LX + Math.abs(c) * LY;
+    // e: 0 = lato basso (mare o pianura), 1 = lato dei monti; t: di traverso, -0,5..0,5
+    const am = LY * tra(0.05, 0.11), onda = LY * tra(0.4, 0.7), piega = (x, y) => [x + am * nB(x / onda, y / onda, 4), y + am * nB(x / onda + 9, y / onda + 4, 4)], assi = (x, y) => { const [X, Y] = piega(x, y); return [(X * c + Y * s) / lung + 0.5, (-X * s + Y * c) / largh]; };
+    const catena = (e0, wi, f, curva, fase) => ({ e0, wi, f, curva, fase }), dorso = (k, e, t) => { const q = e - k.e0 - k.curva * (t * t - 0.08) - 0.045 * nA(t * 3.1 + k.fase, k.fase, 3), l = k.wi * (q < 0 ? 1 : 0.75); return k.f * Math.exp(-q * q / (l * l)) * (0.72 + 0.6 * nA(t * 4 + 11, k.fase + e * 2, 3)); };
+    const lito = tra(0.7, 1.15), pieghe = strati(seed, LY * 0.6), rocce = (x, y) => Math.exp(lito * nK(x / (LY * 0.16), y / (LY * 0.16), 4)) * pieghe(x, y);
+    let ricetta, A0 = gr === 1 ? 900 : 300, taglio = 0.62, soglia = 0, sommerso = 0.03, ghiaccio = 0, gradini = 0, fondo = gr === 1 ? 40 : 16, lente = 0;
+    const solco = [];   // letto da cui parte il fiume maestro: poi se lo scava da solo
+    const fiumeMaestro = (e1, ansa, L) => { const p = e => { const t = (r() - 0.5) * 0.35; return [((e - 0.5) * lung) * c - t * largh * s, ((e - 0.5) * lung) * s + t * largh * c]; }; const q = corsoLibero(r, nA, nB, p(e1), p(-0.03), ansa, L, 25); solco.push(q); return q; };
+    const liscio = (x, y) => tipo === 'costa' || tipo === 'colline' ? smooth(-0.12, 0.18, nA(x / (LY * 0.45) + 21, y / (LY * 0.45), 2)) : 0;   // 1: riva diritta con pianura, 0: riva rotta
+    const mareE = (e, t, x, y, a, forza) => e - a - forza * nA(t * 2.2 + 3, a * 9, 3) - forza * 0.45 * (1 - 0.85 * liscio(x, y)) * nB(x / (LY * 0.12), y / (LY * 0.12) + 7, 4);
+
+    // meandri: la direzione oscilla lungo il corso (curva di Langbein e Leopold, 1966) e il fiume resta attorno al tracciato p
+    const meandri = (p, lam, forza, fase) => { const o = []; let [x, y] = p[0], k = 0, s = 0; for (let g = 0; g < 60000 && k < p.length - 2; g++) { o.push([x, y]); let b = 1e18; for (let j = k; j < Math.min(p.length, k + 60); j++) { const d = (p[j][0] - x) ** 2 + (p[j][1] - y) ** 2; if (d < b) { b = d; k = j; } } const q = p[Math.min(p.length - 1, k + 24)], v = p[k], a = Math.atan2(q[1] - v[1], q[0] - v[0]), lato = ((x - v[0]) * -Math.sin(a) + (y - v[1]) * Math.cos(a)) / lam, h = a - clamp(lato * 1.3, -0.9, 0.9) + forza * (0.75 + 0.6 * nA(s / lam / 3, fase, 2)) * Math.sin(6.283 * s / (lam * 1.75) + fase + 1.1 * nB(s / lam / 2, fase + 3, 2)); x += Math.cos(h) * 20; y += Math.sin(h) * 20; s += 20; } const f = p[p.length - 1], n = Math.ceil(Math.hypot(f[0] - x, f[1] - y) / 20); for (let g = 1; g <= n; g++) o.push([x + (f[0] - x) * g / n, y + (f[1] - y) * g / n]); return o; };
+    if (tipo === 'costa' || tipo === 'fiordi') {
+      const fj = tipo === 'fiordi', a = fj ? tra(0.24, 0.34) : tra(0.26, 0.4), cat = [catena(fj ? a + tra(0.16, 0.24) : tra(0.62, 0.85), fj ? 0.17 : tra(0.09, 0.16), 1, tra(-0.4, 0.4), r() * 40)]; if (!fj && r() < 0.65) cat.push(catena(tra(0.45, 0.58), tra(0.04, 0.07), tra(0.25, 0.55), tra(-0.3, 0.3), r() * 40));
+      sommerso = fj ? 0 : tra(0.015, 0.05); if (fj) { ghiaccio = gr === 1 ? tra(330, 520) : tra(85, 130); taglio = 0.95; } if (!fj) fiumeMaestro(cat[0].e0, 0.7, LY * 0.25);
+      ricetta = (x, y) => { const [e, t] = assi(x, y), m = mareE(e, t, x, y, a, fj ? 0.05 : 0.07), is = nB(x / (LY * 0.1) + 30, y / (LY * 0.1), 3); let u = fj ? 0.1 + 0.25 * smooth(0, 0.12, m) : 0.05 + 0.18 * smooth(0, 0.4, m) * (0.8 + 0.7 * nA(x / (LY * 0.2), y / (LY * 0.2), 3)); if (!fj) u *= 1 - 0.85 * liscio(x, y) * smooth(0.3, 0.08, m); for (const k of cat) u += dorso(k, e, t); const isola = m > -0.1 && is > (fj ? 0.12 : 0.36 + 0.3 * liscio(x, y)); return [m > 0 ? u : isola ? 0.12 : 0, m > 0 || isola ? 0 : 1, smooth(0, 0.6, m)]; };
+    } else if (tipo === 'monti') {   // tutto montagna, tagliata da poche valli larghe e profonde
+      const n = 3 + (r() * 2 | 0), cat = []; for (let k = 0; k < n; k++) cat.push(catena(0.12 + 0.8 * (k + 0.2 + 0.6 * r()) / n, tra(0.06, 0.12), tra(0.25, 0.7), tra(-0.6, 0.6), r() * 40)); const alto = tra(0.5, 0.95); sommerso = 0; taglio = 0.8; fondo *= 1.3; fiumeMaestro(tra(0.75, 0.92), 0.8, LY * 0.22); if (r() < 0.7) fiumeMaestro(tra(0.6, 0.85), 0.7, LY * 0.2);
+      ricetta = (x, y) => { const [e, t] = assi(x, y); let u = alto * (0.55 + 0.5 * smooth(-0.05, 0.3, e)) * (0.9 + 0.5 * nA(x / (LY * 0.3), y / (LY * 0.3), 3)); for (const k of cat) u += dorso(k, e, t); return [Math.max(0.1, u), 0, 0.5 * smooth(0, 1, e)]; };
+    } else if (tipo === 'colline') {
+      const n = 2 + (r() * 2 | 0), cat = [catena(tra(0.93, 1.02), 0.13, 1, tra(-0.3, 0.3), r() * 40)], colli = []; for (let k = 0; k < n; k++) colli.push(catena(tra(0.2, 0.75), tra(0.05, 0.12), tra(0.12, 0.34), tra(-0.6, 0.6), r() * 40)); fiumeMaestro(0.88, 0.8, LY * 0.22); if (r() < 0.6) fiumeMaestro(0.84, 0.7, LY * 0.18); fondo *= 1.6; sommerso = 0.008;
+      const mare = big || r() < 0.35 ? tra(0.05, 0.14) : -1; ricetta = (x, y) => { const [e, t] = assi(x, y); let u = 0.035 + 0.07 * smooth(-0.1, 0.5, nA(x / (LY * 0.35), y / (LY * 0.35), 3)); for (const k of colli) u += dorso(k, e, t); u += dorso(cat[0], e, t) * (big ? 1 : 0.8); return [u, mare > 0 && mareE(e, t, x, y, mare, 0.05) < 0 ? 1 : 0, smooth(0, 1, e)]; };
+    } else if (tipo === 'canyon') {
+      const cat = catena(tra(0.95, 1.02), 0.1, 1, tra(-0.2, 0.2), r() * 40), a = big ? tra(0.14, 0.24) : tra(0.02, 0.14), b = tra(0.78, 0.86), sal = [tra(0.3, 0.45), tra(0.5, 0.68)]; fiumeMaestro(0.9, 1.3, LY * 0.13); if (r() < 0.7) fiumeMaestro(0.86, 1, LY * 0.12); sommerso = 0; soglia = (gr === 1 ? 3e6 : 8e5) * tra(0.6, 1.8); taglio = 1.15; gradini = 1; fondo *= 0.6; const mare = big ? tra(0.04, 0.1) : -1;
+      ricetta = (x, y) => { const [e, t] = assi(x, y), q = e + 0.05 * nA(t * 5, 2.2, 3); let u = 0.03 + (big ? 0.42 : 0.5) * smooth(a, a + 0.035, q) * (0.75 + 0.18 * smooth(sal[0], sal[0] + 0.02, q) + 0.16 * smooth(sal[1], sal[1] + 0.02, q) + 0.12 * nA(x / (LY * 0.5), y / (LY * 0.5), 2)) + dorso(cat, e, t) * (big ? 0.6 : 0.22); return [u, mare > 0 && mareE(e, t, x, y, mare, 0.04) < 0 ? 1 : 0, smooth(a, a + 0.05, q) * 0.8 + 0.2 * e, smooth(a, a + 0.06, q) * smooth(b + 0.1, b, q)]; };
+    } else if (tipo === 'amazzonia') {
+      const cat = [catena(big ? tra(0.88, 0.95) : 1.04, big ? 0.06 : 0.08, big ? 1 : 0.55, tra(-0.3, 0.3), r() * 40)]; if (big) cat.push(catena(cat[0].e0 - 0.1, 0.035, 0.3, cat[0].curva, r() * 40)); const mare = big ? tra(0.03, 0.08) : -1, scudi = big ? [[tra(0.25, 0.5), -0.42], [tra(0.2, 0.45), 0.44]] : [];
+      lente = 1; sommerso = 0; fiumeMaestro(big ? 0.8 : 0.95, 0.6, LY * 0.4); const largo = solco[0]; const lam = LY * (big ? tra(0.06, 0.08) : tra(0.17, 0.23)); solco[0] = meandri(largo, lam, 1.75, r() * 6); const n = 3 + (r() * 3 | 0); for (let k = 0; k < n; k++) { const tr = solco[0], j = Math.floor(tr.length * (0.15 + 0.7 * (k + r() * 0.8) / n)), q = tr[j], su = k % 2 ? -1 : 1, e1 = clamp((q[0] * c + q[1] * s) / lung + 0.5 + tra(0.15, 0.45), 0, 0.93), t1 = su * tra(0.3, 0.52), p = [((e1 - 0.5) * lung) * c - t1 * largh * s, ((e1 - 0.5) * lung) * s + t1 * largh * c]; solco.push(meandri(corsoLibero(r, nB, nA, p, q, 0.5, LY * 0.3, 25), lam * tra(0.4, 0.6), 1.6, r() * 6)); solco[solco.length - 1].da = j / tr.length; } fondo *= 2;
+      ricetta = (x, y) => { const [e, t] = assi(x, y); let u = 0.008 + 0.012 * smooth(-0.2, 0.5, nA(x / (LY * 0.2), y / (LY * 0.2), 3)); for (const k of cat) u += dorso(k, e, t); for (const [a, b] of scudi) u += 0.07 * Math.exp(-(((e - a) / 0.16) ** 2) - (((t - b) / 0.14) ** 2)); return [u, mare > 0 && mareE(e, t, x, y, mare, 0.03) < 0 ? 1 : 0, 0.25 * e]; };
+    } else {   // isole e atolli: gruppi diversi fra loro e tanto mare
+      const is = [], cx = () => (r() - 0.5) * LX * 0.78, cy = () => (r() - 0.5) * LY * 0.74, metti = (x, y, q, e, a, f, cal, viva, anello) => is.push({ x, y, q, e, c: Math.cos(a), s: Math.sin(a), f, cal, viva, anello, apre: r() * 6.283 });
+      if (tipo === 'atollo') {   // punto caldo: a un capo il vulcano alto, poi isole sempre piu' consumate, poi solo anelli di corallo
+        const file = gr === 1 ? 1 : 2 + (r() * 2 | 0); for (let f = 0; f < file; f++) { const a = ang + (r() - 0.5) * 0.7, n = gr === 1 ? 4 + (r() * 4 | 0) : 9 + (r() * 9 | 0), x0 = cx() * 0.35, y0 = gr === 1 ? cy() * 0.3 : (f - (file - 1) / 2) * LY * 0.36, cu = (r() - 0.5) * 0.9; for (let k = 0; k < n; k++) { const p = k / (n - 1) - 0.5, x = x0 + p * LX * 0.86 * Math.cos(a) + (r() - 0.5) * LY * 0.1, y = y0 + p * LX * 0.86 * Math.sin(a) + cu * LY * p * p + (r() - 0.5) * LY * 0.12, eta = k / (n - 1), q = LY * (gr === 1 ? tra(0.06, 0.13) : tra(0.018, 0.045)); metti(x, y, eta < 0.3 ? q * 0.9 : q, tra(1, 1.7), r() * 3.14, eta < 0.55 ? (1 - eta) * tra(0.7, 1) : 0, 0.1, 1, eta > 0.12 ? 1 : 0); } }
+      } else { const gruppi = gr === 1 ? 3 + (r() * 3 | 0) : 5 + (r() * 5 | 0), modi = ['arco', 'monti', 'grande', 'basse', 'caldera'], g0 = r() * 5 | 0;
+        for (let g = 0; g < gruppi; g++) { const m = g ? modi[(g0 + g) % 5] : 'grande', X = cx(), Y = cy(), a = r() * 3.14, m1 = LY * tra(0.85, 1.15) * (gr === 1 ? 1 : 0.8);
+          if (m === 'arco') { const n = 5 + (r() * 6 | 0), cu = tra(-1.4, 1.4), L = m1 * tra(0.5, 0.85); for (let k = 0; k < n; k++) { const p = k / (n - 1) - 0.5, b = cu * p * p * L; metti(X + p * L * Math.cos(a) - b * Math.sin(a), Y + p * L * Math.sin(a) + b * Math.cos(a), m1 * tra(0.02, 0.05), tra(1, 1.4), a, tra(0.35, 0.9), 0.09, 1); } }
+          else if (m === 'monti') { const n = 4 + (r() * 5 | 0); for (let k = 0; k < n; k++) metti(X + (r() - 0.5) * m1 * 0.45, Y + (r() - 0.5) * m1 * 0.4, m1 * tra(0.025, 0.07), tra(1.8, 3.2), a + (r() - 0.5) * 0.4, tra(0.3, 0.7), 0, 0); }
+          else if (m === 'grande') { const n = 3 + (r() * 3 | 0), q = m1 * tra(0.09, 0.15); for (let k = 0; k < n; k++) metti(X * 0.7 + (k - n / 2) * q * 1.1 * Math.cos(a) + (r() - 0.5) * q, Y * 0.7 + (k - n / 2) * q * 1.1 * Math.sin(a) + (r() - 0.5) * q, q * tra(0.7, 1.2), tra(1.1, 1.8), a + (r() - 0.5) * 0.6, tra(0.6, 1), 0, 0); }
+          else if (m === 'basse') { const n = 10 + (r() * 14 | 0); for (let k = 0; k < n; k++) metti(X + (r() - 0.5) * m1 * 0.42, Y + (r() - 0.5) * m1 * 0.36, m1 * tra(0.007, 0.028), tra(1, 2.2), r() * 3.14, tra(0.06, 0.2), 0, 0); }
+          else metti(X, Y, m1 * tra(0.05, 0.09), 1.15, a, tra(0.7, 1), tra(0.3, 0.45), 1); } }
+      sommerso = 0; const forma = (x, y) => { const q0 = LY * 0.02, px = x + q0 * nB(x / (LY * 0.07), y / (LY * 0.07), 4), py = y + q0 * nB(x / (LY * 0.07) + 9, y / (LY * 0.07), 4); let u = 0, cono = 0, giovane = 0, corallo = 0; for (const b of is) { const X = ((px - b.x) * b.c + (py - b.y) * b.s) / Math.sqrt(b.e), Y = (-(px - b.x) * b.s + (py - b.y) * b.c) * Math.sqrt(b.e), d = Math.hypot(X, Y) / b.q; if (d > 2.6) continue; const bo = d * (1 + 0.3 * nK(px / (b.q * 1.1), py / (b.q * 1.1), 3)); if (b.f && b.viva) { const R = b.anello ? 0.62 : 1; let v = bo < R ? b.f * Math.pow(1 - bo / R, 1.3) : 0; if (b.cal && d < b.cal * 1.5 * R) { const orlo = b.f * Math.pow(1 - b.cal, 1.3), rotto = b.cal > 0.2 ? smooth(0.4, 0.9, Math.cos(Math.atan2(Y, X) - b.apre)) : 0; v = Math.min(v, orlo * (b.cal > 0.2 ? -0.1 : 0.6) + orlo * 1.1 * smooth(b.cal * 0.75 * R, b.cal * 1.15 * R, d) * (1 - rotto)); } if (v > cono) { cono = v; giovane = 1; } } else if (b.f) u += b.f * Math.exp(-bo * bo * 1.4) * (bo < 1.35 ? 1 : 0);
+          if (b.anello) { const sp = Math.max(0.08, 40 / b.q), g = Math.atan2(Y, X), vuoto = nK(Math.cos(g) * 1.7 + b.x * 0.01, Math.sin(g) * 1.7 + b.y * 0.01, 3); if (Math.abs(bo - 1) < sp * (0.8 + vuoto) && vuoto > -0.2) corallo = 1; } } return [u, cono, giovane, corallo]; };
+      ricetta = (x, y) => { const [u, cono, gi, co] = forma(x, y), t = u > 0.1 || cono > 0.02; return [gi ? 0.05 : u * 1.1, t ? 0 : 1, 0, 0, gi ? cono : 0, co && !t ? 1 : 0]; };
+    }
+    // prima griglia: larga, molti passi
+    let G, U, K, Z0, tavola, cono, corallo; const campi = Q => { U = new Float32Array(Q.N); K = new Float32Array(Q.N); Z0 = new Float32Array(Q.N); tavola = new Float32Array(Q.N); cono = new Float32Array(Q.N); corallo = new Uint8Array(Q.N); const bordo = tipo === 'arcipelago' || tipo === 'atollo';
+      for (let i = 0; i < Q.N; i++) { const X = i % Q.w, Y = (i / Q.w) | 0, x = X * Q.dx - LX / 2, y = Y * Q.dx - LY / 2, v = ricetta(x, y), lato = !X || !Y || X === Q.w - 1 || Y === Q.h - 1, e = (x * c + y * s) / lung + 0.5; U[i] = Math.max(0.006, v[0]) * 0.5; K[i] = 0.02 * rocce(x, y) * (v[4] ? 0.12 : 1); Q.base[i] = v[1] || lato && (bordo || e < 0.12) ? 1 : 0; Z0[i] = v[2]; tavola[i] = v[3] || 0; cono[i] = v[4] || 0; corallo[i] = v[5] || 0; } };
+    const letto = Q => { const T = new Uint8Array(Q.N); for (const p of solco) for (const q of p) { const X = Math.round((q[0] + LX / 2) / Q.dx), Y = Math.round((q[1] + LY / 2) / Q.dx); if (X >= 0 && Y >= 0 && X < Q.w && Y < Q.h) T[Y * Q.w + X] = 1; } return T; };
+    const muro = Q => { for (let i = 0; i < Q.N; i++) { const X = i % Q.w, Y = (i / Q.w) | 0; if ((!X || !Y || X === Q.w - 1 || Y === Q.h - 1) && !Q.base[i]) { let v = 0; for (let d = 0; d < 8; d++) { const a = X + DX[d], b = Y + DY[d]; if (a > 0 && b > 0 && a < Q.w - 1 && b < Q.h - 1) v = Math.max(v, Q.z[b * Q.w + a]); } Q.z[i] = v + 6; } } };   // i lati della mappa sono spartiacque: l'acqua esce solo dal lato basso
+    G = griglia(...livello(4)); campi(G); irregolare(G, seed + 5, 0.9); const T = letto(G), dT = solco.length ? distanza(T, G.w, G.h, G.dx) : null, dM = distanza(G.base, G.w, G.h, G.dx);
+    for (let i = 0; i < G.N; i++) { const x = (i % G.w) * G.dx, y = ((i / G.w) | 0) * G.dx; G.z[i] = G.base[i] ? 0 : cono[i] ? cono[i] * 520 : Math.max(1, (20 + (tavola[i] ? 90 : 190) * Z0[i] + 26 * nB(x / (LY * 0.13), y / (LY * 0.13) + 3, 4)) * smooth(0, LY * 0.06, dM[i]) + 2) + (dT ? Math.min(60, dT[i] * 0.045) : 0); if (dT && T[i]) K[i] *= 2; }
+    const passi = tipo === 'arcipelago' || tipo === 'atollo' ? 22 : 50; for (let k = 0; k < passi; k++) { muro(G); erodi(G, 22, U, K, A0 * 1.3, soglia); frane(G, taglio * 0.8, 1); if (k % 6 === 5) liscia(G, gradini ? 0.08 : 0.2, 1); }
+    const v = Float32Array.from(G.z).sort(), k0 = 620 / Math.max(1, v[(G.N * 0.9995) | 0]); for (let i = 0; i < G.N; i++) G.z[i] *= k0; if (film) film('scaled', G);
+    G = passaA(G, ...livello(2)); campi(G); irregolare(G, seed + 6, 0.9); const mosso = (Q, a) => { for (let i = 0; i < Q.N; i++) { if (Q.base[i]) Q.z[i] = 0; else Q.z[i] = Math.max(0.5, Q.z[i] + a * (lente ? 0.25 : 1) * nB((i % Q.w) * Q.dx / 170, ((i / Q.w) | 0) * Q.dx / 170, 2) * smooth(0, 60, Q.z[i])); } }; mosso(G, 7);
+    for (let i = 0; i < G.N; i++) U[i] *= k0; for (let k = 0; k < 12; k++) { muro(G); erodi(G, 10, U, K, A0, soglia); frane(G, taglio, 1); if (gradini) liscia(G, 0.25, 1); }
+    const U2 = Object.assign(griglia(G.w, G.h, G.dx), { z: U }), K2 = Object.assign(griglia(G.w, G.h, G.dx), { z: K }), S2 = Object.assign(griglia(G.w, G.h, G.dx), { z: tavola }), B2 = Object.assign(griglia(G.w, G.h, G.dx), { z: Float32Array.from(G.base) }), C2 = Object.assign(griglia(G.w, G.h, G.dx), { z: Float32Array.from(corallo) });
+    const F = livello(1); G = passaA(G, ...F); U = passaA(U2, ...F).z; K = passaA(K2, ...F).z; tavola = passaA(S2, ...F).z; const Bf = passaA(B2, ...F).z; corallo = passaA(C2, ...F).z; for (let i = 0; i < G.N; i++) { const X = i % G.w, Y = (i / G.w) | 0; G.base[i] = Bf[i] + 0.35 * nB(X / 7, Y / 7, 3) > 0.5 ? 1 : 0; K[i] = Math.max(1e-4, K[i]); U[i] = Math.max(0, U[i]); } irregolare(G, seed + 7, 0.8); mosso(G, 3);
+    for (let k = 0; k < 4; k++) { muro(G); erodi(G, 5, U, K, A0, soglia); frane(G, taglio, 1); if (gradini) liscia(G, 0.35, 1); } acqua(G);
+    tieni(G, K); const { z, N, w, h } = G;
+    if (ghiaccio) {   // le valli grandi si allargano a U e scendono sotto il mare
+      const cc = [], A1 = gr === 1 ? 1.2e6 : 5e5; for (let i = 0; i < N; i++) { const A = G.acc[i] * 625; if (G.base[i] || A < A1) continue; const q = Math.pow(Math.min(A, 2.5e7) / 1e6, 0.36), l = Math.min(ghiaccio, ghiaccio * 0.36 * q) * (1 + 0.3 * nA((i % w) / 40, ((i / w) | 0) / 40, 2)); cc.push({ i, z: z[i] * 0.72 - 34 * Math.min(2, q), r: l * 1.6, w: l, t: 46 + 14 * q, p: 2 }); } scava(G, cc); frane(G, 1.1, 1); liscia(G, 0.35, 1); if (film) film('ice', G);
+    } else { const cc = []; for (let i = 0; i < N; i++) { const A = G.acc[i] * 625; if (!G.base[i] && A > 1e6) cc.push({ i, z: z[i] + 0.3, r: Math.min(fondo * 7, fondo * Math.pow(A / 1e6, 0.4)), t: 0.03, p: 1 }); } scava(G, cc); if (film) film('floors', G); }
+    if (gradini) { const st = [], tot = 640; let a = 0; while (a < tot) { const b = 16 + 30 * r(); st.push([a, b, 0.25 + 0.35 * r()]); a += b; } for (let i = 0; i < N; i++) { if (tavola[i] < 0.05 || G.base[i]) continue; const q = z[i] + 7 * nK((i % w) / 90, ((i / w) | 0) / 90, 3); let k = 0; while (k < st.length - 1 && q > st[k][0] + st[k][1]) k++; const p = clamp((q - st[k][0]) / st[k][1], 0, 1), g = st[k][2]; z[i] += (p < 1 - g ? p * 0.35 / (1 - g) : 0.35 + (p - 1 + g) / g * 0.65) * st[k][1] * tavola[i] * 0.85 - p * st[k][1] * tavola[i] * 0.85; } if (film) film('walls', G); }
+    liscia(G, gradini ? 0.12 : 0.3, 1);
+    if (sommerso) for (let i = 0; i < N; i++) if (!G.base[i]) { const x = (i % w) * 25 - LX / 2, y = ((i / w) | 0) * 25 - LY / 2; z[i] -= sommerso * 620 * smooth(1, 0, z[i] / 120) * (1 - 0.95 * liscio(x, y)); }
+    if (tipo === 'costa') spiagge(G, gr === 1 ? 330 : 180, 5, (a, b) => 1.6 * (0.5 - liscio(a * 1300 - LX / 2, (b - 3) * 1300 - LY / 2)));
+    if (corallo) for (let i = 0; i < N; i++) if (corallo[i] > 0.45 && z[i] < 2) { z[i] = 2 + 3 * corallo[i]; G.base[i] = 0; }
+    for (let i = 0; i < N; i++) if (G.base[i]) z[i] = -2; else if (z[i] > 0) z[i] = Math.max(1.2, z[i]);
+    if (tipo === 'amazzonia') {   // i letti si mettono dove li vogliono i meandri (l'erosione da sola li raddrizzerebbe): in basso acqua larga quasi al livello del mare, a monte un letto che sale piano, con la pianura attorno
+      const f0 = big ? 0.5 : 0, letti = [], visto = new Set(), fondi = [], terra = Float32Array.from(z);
+      // il letto segue la pianura vera, qualche metro sotto, e scende sempre verso valle: cosi' le anse non trovano scorciatoie
+      solco.forEach((p, n) => { visto.clear(); const foce = n ? fondi[Math.min(fondi.length - 1, Math.floor(p.da * fondi.length))] : 0; let b = 1e9; p.forEach((q, k) => { const X = (q[0] + LX / 2) / 25, Y = (q[1] + LY / 2) / 25, x0 = clamp(Math.round(X), 0, w - 1), y0 = clamp(Math.round(Y), 0, h - 1), f = k / p.length; let v = terra[y0 * w + x0] - 7; if (!n) v *= f >= f0 ? 0 : smooth(f0, f0 - 0.2, f); else v = foce + Math.max(0, v - foce) * smooth(1, 0.85, f); b = Math.max(0, Math.min(b, v)); if (!n) fondi[k] = b; const c = y0 * 4096 + x0; if (visto.has(c)) return; visto.add(c); letti.push([X, Y, b + (1 - f) * 0.4, n ? 0 : f, n]); }); });
+      const V = new Float32Array(N).fill(1e9); for (const [X, Y, B, f, n] of letti) { const R = n ? 7 : 13; for (let y = Math.max(0, Math.ceil(Y - R)); y <= Math.min(h - 1, Y + R); y++) for (let x = Math.max(0, Math.ceil(X - R)); x <= Math.min(w - 1, X + R); x++) { const d = Math.hypot(x - X, y - Y), v = B + 3 + 0.8 * d + 1.2 * Math.max(0, d - R * 0.45); if (v < V[y * w + x]) V[y * w + x] = v; } }
+      for (let i = 0; i < N; i++) if (z[i] > V[i]) z[i] = V[i];
+      for (const [X, Y, B, f, n] of letti) { const x0 = Math.round(X), y0 = Math.round(Y), i = y0 * w + x0; if (x0 < 0 || y0 < 0 || x0 >= w || y0 >= h) continue; if (n || f < f0) { z[i] = Math.min(z[i], B + 1.2); continue; } const R = big ? 0.6 + 1.3 * f : 1.4 + 3.6 * f; for (let y = Math.max(0, Math.ceil(Y - R)); y <= Math.min(h - 1, Y + R); y++) for (let x = Math.max(0, Math.ceil(X - R)); x <= Math.min(w - 1, X + R); x++) if (Math.hypot(x - X, y - Y) <= R) z[y * w + x] = -2; }
+    }
+    pulisci(G, tipo === 'atollo' || tipo === 'amazzonia' ? 2 : 4, 20); if (film) film('sea', G); return ritagliaMare(G, W, H, 25);
   }
   const scritta = (seed, W, H, cella, parola, opz) => creaRilievo(seed, 'isole', W, H, cella, Object.assign({}, opz, { parola }));
   // Fiumi: dove scorre l'acqua. z in metri (mare <= 0). Un fiume nasce dove l'area a monte supera areaMin km2.
@@ -778,8 +865,8 @@ table{border-collapse:collapse;min-width:600px;width:100%;font-variant-numeric:t
     return { fiumi: out, area };
   }
   creaRilievo.registra = f => { film = f; };
-  creaRilievo.fiumi = fiumi;
-  creaRilievo.prova = { scritta, catena: catenaMontuosa, amazzonia, canyon: altopiano, colline, costa, arcipelago, fiordi: fiordoVero };
+  creaRilievo.fiumi = fiumi; creaRilievo.roccia = () => roccia_; creaRilievo.scorda = () => { roccia_ = null; };
+  creaRilievo.prova = { scritta, catena: catenaMontuosa, amazzonia, canyon: altopiano, colline, costa, arcipelago, fiordi: fiordoVero, regione };
   creaRilievo.TIPI = TIPI; creaRilievo.TAGLIE = { S: [201, 133], M: [401, 265], L: [601, 397] };
   if (typeof module !== 'undefined' && module.exports) module.exports = creaRilievo; root.creaRilievo = creaRilievo;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
