@@ -772,29 +772,96 @@ label.row{display:flex;gap:8px;align-items:center}button{font:inherit;padding:8p
 'use strict';
 const T = RealisticTerrain, $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
 T.TYPES.forEach(k => $('type').add(new Option(k, k))); for (const k of ['type', 'seed', 'size', 'word']) if (q.has(k)) $(k).value = q.get(k);
-let t = null, now = null, timer = 0, yaw = 0.5, pitch = 0.5, dist = 1.1, tx = 0, tz = 0, count = 0;   // the camera circles the point (tx, tz) on the ground
+let t = null, now = null, timer = 0, yaw = 0.5, pitch = 0.5, dist = 1.1, tx = 0, tz = 0;   // the camera circles the point (tx, tz) on the ground
 const home = () => { yaw = 0.5; pitch = 0.5; dist = 1.1; tx = tz = 0; };
 const cv = $('gl'), gl = cv.getContext('webgl2', { antialias: true, preserveDrawingBuffer: true });
 let prog, loc = {}; if (gl) {
   const sh = (k, s) => { const o = gl.createShader(k); gl.shaderSource(o, s); gl.compileShader(o); return o; }; prog = gl.createProgram();
   gl.attachShader(prog, sh(gl.VERTEX_SHADER, `#version 300 es
-in vec3 p,n;in vec4 c;uniform mat4 m;uniform float e;out vec3 N;out vec3 C;void main(){N=normalize(vec3(n.x*e,n.y,n.z*e));C=c.rgb;gl_Position=m*vec4(p.x,p.y*e,p.z,1.);}`));
+in vec3 p,n;in vec4 c;uniform mat4 m;uniform float e;uniform vec3 g;out vec3 N,C,Q;out vec2 T;void main(){N=normalize(vec3(n.x*e,n.y,n.z*e));C=c.rgb;T=p.xz/g.z+(g.xy-1.)*.5;Q=vec3(p.x,p.y*e,p.z);gl_Position=m*vec4(Q,1.);}`));
+  // The shore is the 0.5 contour of the smoothed land mask, the rivers are drawn lines: both sharp at any zoom, whatever the size of the cells
   gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, `#version 300 es
-precision highp float;in vec3 N,C;out vec4 o;void main(){float s=max(0.,dot(normalize(N),normalize(vec3(-.6,.62,-.5))));o=vec4(C*(.3+.95*s),1.);}`)); gl.linkProgram(prog); gl.useProgram(prog); loc.m = gl.getUniformLocation(prog, 'm'); loc.e = gl.getUniformLocation(prog, 'e'); gl.enable(gl.DEPTH_TEST);
+precision highp float;in vec3 N,C,Q;in vec2 T;uniform vec3 g,eye;uniform vec4 far;uniform sampler2D land,river;out vec4 o;
+float soft(vec2 x){vec2 f=fract(x),i=x-f,a=f*f,w3=a*f/6.,w0=(1.-f)*(1.-f)*(1.-f)/6.,w1=2./3.-a+.5*a*f,w2=1.-w0-w1-w3,s=w0+w1,q=w2+w3,u=i-.5+w1/s,v=i+1.5+w3/q;u/=g.xy;v/=g.xy;
+return s.y*(s.x*texture(land,vec2(u.x,u.y)).r+q.x*texture(land,vec2(v.x,u.y)).r)+q.y*(s.x*texture(land,vec2(u.x,v.y)).r+q.x*texture(land,vec2(v.x,v.y)).r);}
+float hash(vec2 p){p=fract(p*vec2(.1031,.1130));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
+float noise(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+float grain(vec2 p){return noise(p*1.7)*.5+noise(p*4.1+7.)*.3+noise(p*9.7+3.)*.2;}
+void main(){float f=soft(T),d=max(fwidth(f),.0001),sea=1.-smoothstep(.5-d,.5+d,f),riv=texture(river,(T+.5)/g.xy).r*(1.-sea);vec3 L=normalize(vec3(-.6,.62,-.5)),V=normalize(eye-Q);
+vec3 n=normalize(N),kC=C;float px=max(length(dFdx(T)),length(dFdy(T))),near=1.-smoothstep(.04,.16,px),steep=1.-n.y;
+if(near>0.){float a=grain(T);vec2 s=vec2(grain(T+vec2(.06,0.))-a,grain(T+vec2(0.,.06))-a)/.06;n=normalize(n-vec3(s.x,0.,s.y)*near*(.05+.07*smoothstep(.1,.5,steep)));kC*=1.+near*(a-.5)*.35;}
+kC=mix(kC,vec3(.52,.47,.41)*(.55+dot(C,vec3(.6))),smoothstep(.28,.6,steep)*.45);
+vec3 ground=kC*mix(1.,1.12,smoothstep(.95,.55,f)*(1.-sea))*(.3+.95*max(0.,dot(n,L)));
+float shine=pow(max(0.,dot(reflect(-L,vec3(0.,1.,0.)),V)),40.)*.1,flat_=pow(1.-max(0.,V.y),4.);
+vec3 deep=mix(vec3(.13,.31,.47),vec3(.22,.47,.58),smoothstep(.0,.5,f)*.8);vec3 water=mix(deep,vec3(.55,.67,.77),flat_*.45)+shine;
+vec3 k=mix(mix(ground,vec3(.17,.38,.53),riv*.9),water,sea);k=mix(k,far.rgb,.35*smoothstep(far.w*.7,far.w*2.6,length(eye-Q)));o=vec4(k,1.);}`)); gl.linkProgram(prog); gl.useProgram(prog); loc.m = gl.getUniformLocation(prog, 'm'); for (const k of ['e', 'g', 'eye', 'far', 'land', 'river']) loc[k] = gl.getUniformLocation(prog, k); gl.uniform1i(loc.land, 0); gl.uniform1i(loc.river, 1); gl.enable(gl.DEPTH_TEST);
 }
-const bufs = gl ? [0, 1, 2, 3].map(() => gl.createBuffer()) : [];
-function upload() { const m = T.mesh(now, 1); count = m.indices.length; [['p', m.positions, 3, gl.FLOAT, false], ['n', m.normals, 3, gl.FLOAT, false], ['c', m.colors, 4, gl.UNSIGNED_BYTE, true]].forEach(([k, d, s, ty, nm], i) => { gl.bindBuffer(gl.ARRAY_BUFFER, bufs[i]); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); const l = gl.getAttribLocation(prog, k); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, s, ty, nm, 0, 0); }); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bufs[3]); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.indices, gl.STATIC_DRAW); }
+const tex = gl ? [0, 1].map(() => gl.createTexture()) : [], ink = document.createElement('canvas');
+let mask = null;
+function paint() {   // the two water pictures used by the shader
+  const { width: W, height: H, heights: z, cellSize: C } = now, m = new Uint8Array(W * H), a = (x, y) => z[Math.max(0, Math.min(H - 1, y)) * W + Math.max(0, Math.min(W - 1, x))] > 0 ? 1 : 0;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) m[y * W + x] = 255 / 32 * (20 * a(x, y) + 2 * (a(x - 1, y) + a(x + 1, y) + a(x, y - 1) + a(x, y + 1)) + a(x - 1, y - 1) + a(x + 1, y - 1) + a(x - 1, y + 1) + a(x + 1, y + 1));
+  mask = m; const par = f => { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, f); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); };
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex[0]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, W, H, 0, gl.RED, gl.UNSIGNED_BYTE, m); par(gl.LINEAR);
+  const k = now === t ? Math.max(2, Math.min(6, Math.floor(2600 / W))) : 3, x = ink.getContext('2d'); ink.width = W * k; ink.height = H * k; x.fillStyle = '#000'; x.fillRect(0, 0, W * k, H * k); x.strokeStyle = '#fff'; x.lineCap = x.lineJoin = 'round'; const u = C * C / 625;
+  for (const r of now.rivers) { const p = r.points, n = p.length, q = p.map((v, i) => { const s = Math.min(4, i, n - 1 - i); let X = 0, Y = 0; for (let j = -s; j <= s; j++) { X += p[i + j][0]; Y += p[i + j][1]; } return [(X / (2 * s + 1) + .5) * k, (Y / (2 * s + 1) + .5) * k]; });
+    for (let i = 1; i < n; i++) { const A = Math.max(p[i][2], p[i - 1][2]); if (A < .55 * u) continue; x.lineWidth = Math.max(.35, Math.min(2.2, .55 * Math.pow(A / u, .4))) * k * .8; x.globalAlpha = Math.min(1, .35 + A / u / 3); x.beginPath(); x.moveTo(...q[i - 1]); x.lineTo(...q[i]); x.stroke(); } } x.globalAlpha = 1;
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tex[1]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, ink); gl.generateMipmap(gl.TEXTURE_2D); par(gl.LINEAR_MIPMAP_LINEAR); const ex = gl.getExtension('EXT_texture_filter_anisotropic'); if (ex) gl.texParameterf(gl.TEXTURE_2D, ex.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+}
+// The map is cut into tiles of 32 x 32 cells. All of them exist at the original detail; the ones close to the camera get a copy with 16 times
+// the points, on a smooth surface, built one or two per frame and thrown away when no longer needed: a small, fixed load for the graphics card.
+const TILE = 32, FINE = 4, MAX_FINE = 40, ATTR = [['p', 3, 'FLOAT', false], ['n', 3, 'FLOAT', false], ['c', 4, 'UNSIGNED_BYTE', true]];
+let base = null, tiles = [], fineIndex = null, frame = 0, again = 0;
+function pack(arrays, index) { const vao = gl.createVertexArray(), b = arrays.map(() => gl.createBuffer()); gl.bindVertexArray(vao); ATTR.forEach(([k, s, ty, nm], i) => { gl.bindBuffer(gl.ARRAY_BUFFER, b[i]); gl.bufferData(gl.ARRAY_BUFFER, arrays[i], gl.STATIC_DRAW); const l = gl.getAttribLocation(prog, k); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, s, gl[ty], nm, 0, 0); }); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, index); gl.bindVertexArray(null); return { vao, b }; }
+const drop = o => { gl.deleteVertexArray(o.vao); o.b.forEach(b => gl.deleteBuffer(b)); };
+const indexBuffer = d => { const b = gl.createBuffer(); gl.bindVertexArray(null); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, d, gl.STATIC_DRAW); return b; };
+function quads(out, n, w, x0, y0, x1, y1) { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const a = y * w + x; out[n++] = a; out[n++] = a + w; out[n++] = a + 1; out[n++] = a + 1; out[n++] = a + w; out[n++] = a + w + 1; } return n; }
+function upload() {
+  paint(); if (base) { drop(base); gl.deleteBuffer(base.index); } for (const q of tiles) if (q.fine) drop(q.fine); tiles = [];
+  const { width: W, height: H, heights: z, cellSize: C } = now, shown = new Float32Array(W * H), at = (x, y) => mask[Math.max(0, Math.min(H - 1, y)) * W + Math.max(0, Math.min(W - 1, x))];
+  // near the shore the land goes down to the water line drawn by the shader
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; let f = 255; if (x && y && x < W - 1 && y < H - 1 && mask[i] === 255 && mask[i - 1] === 255 && mask[i + 1] === 255 && mask[i - W] === 255 && mask[i + W] === 255) f = 255; else f = (16 * at(x, y) + 4 * (at(x - 1, y) + at(x + 1, y) + at(x, y - 1) + at(x, y + 1)) + at(x - 1, y - 1) + at(x + 1, y - 1) + at(x - 1, y + 1) + at(x + 1, y + 1)) / 36; shown[i] = Math.max(.01, z[i] * Math.max(0, Math.min(1, (f / 255 - .5) / .25))); }
+  const m = T.mesh({ ...now, heights: shown, rivers: [] }, 1), idx = new Uint32Array(m.indices.length); let n = 0;
+  for (let y = 0; y < H - 1; y += TILE) for (let x = 0; x < W - 1; x += TILE) { const x1 = Math.min(W - 1, x + TILE), y1 = Math.min(H - 1, y + TILE), from = n; n = quads(idx, n, W, x, y, x1, y1); let hi = 0; for (let b = y; b <= y1; b++) for (let a = x; a <= x1; a++) hi = Math.max(hi, shown[b * W + a]); tiles.push({ x, y, x1, y1, from: from * 4, count: n - from, hi, lx: (x - (W - 1) / 2) * C, hx: (x1 - (W - 1) / 2) * C, lz: (y - (H - 1) / 2) * C, hz: (y1 - (H - 1) / 2) * C, fine: null, used: 0 }); }
+  const index = indexBuffer(idx); base = { ...pack([m.positions, m.normals, m.colors], index), index, shown, colors: m.colors };
+  if (!fineIndex) { const s = TILE * FINE, d = new Uint16Array(s * s * 6); quads(d, 0, s + 1, 0, 0, s, s); fineIndex = indexBuffer(d); }
+}
+const CR = Array.from({ length: FINE }, (_, k) => { const t = k / FINE; return { v: [(-t + 2 * t * t - t ** 3) / 2, (2 - 5 * t * t + 3 * t ** 3) / 2, (t + 4 * t * t - 3 * t ** 3) / 2, (t ** 3 - t * t) / 2], d: [(-1 + 4 * t - 3 * t * t) / 2, (-10 * t + 9 * t * t) / 2, (1 + 8 * t - 9 * t * t) / 2, (3 * t * t - 2 * t) / 2], t }; });
+function refine(q) {
+  const { width: W, height: H, cellSize: C } = now, h = base.shown, c = base.colors, s = TILE * FINE + 1, pos = new Float32Array(s * s * 3), nor = new Float32Array(s * s * 3), col = new Uint8Array(s * s * 4), g = (x, y) => h[Math.max(0, Math.min(H - 1, y)) * W + Math.max(0, Math.min(W - 1, x))];
+  for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) {
+    const gx = Math.min(q.x1, q.x + i / FINE), gy = Math.min(q.y1, q.y + j / FINE), x = Math.min(W - 2, gx | 0), y = Math.min(H - 2, gy | 0), u = gx - x, v = gy - y, A = u === 1 ? null : CR[Math.round(u * FINE)], B = v === 1 ? null : CR[Math.round(v * FINE)], k = j * s + i, o = y * W + x;
+    const X = A ? x : x + 1, Y = B ? y : y + 1, a = A || CR[0], b = B || CR[0]; let e = 0, dx = 0, dy = 0; for (let n = 0; n < 4; n++) { let r = 0, d = 0; for (let m = 0; m < 4; m++) { const w = g(X + m - 1, Y + n - 1); r += w * a.v[m]; d += w * a.d[m]; } e += r * b.v[n]; dx += d * b.v[n]; dy += r * b.d[n]; }
+    // on its border a tile follows the coarse triangles exactly, so there are never holes between tiles
+    const edge = Math.min(1, gx - q.x, q.x1 - gx, gy - q.y, q.y1 - gy), line = u + v <= 1 ? h[o] + u * (h[o + 1] - h[o]) + v * (h[o + W] - h[o]) : h[o + W + 1] + (1 - u) * (h[o + W] - h[o + W + 1]) + (1 - v) * (h[o + 1] - h[o + W + 1]);
+    pos[k * 3] = (gx - (W - 1) / 2) * C; pos[k * 3 + 1] = Math.max(0, line + (e - line) * edge); pos[k * 3 + 2] = (gy - (H - 1) / 2) * C; const l = Math.hypot(dx / C, dy / C, 1); nor[k * 3] = -dx / C / l; nor[k * 3 + 1] = 1 / l; nor[k * 3 + 2] = -dy / C / l;
+    for (let m = 0; m < 3; m++) col[k * 4 + m] = (c[o * 4 + m] * (1 - u) + c[o * 4 + 4 + m] * u) * (1 - v) + (c[(o + W) * 4 + m] * (1 - u) + c[(o + W) * 4 + 4 + m] * u) * v; col[k * 4 + 3] = 255;
+  }
+  q.fine = pack([pos, nor, col], fineIndex);
+}
 const mul = (a, b) => { const o = new Float32Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) for (let k = 0; k < 4; k++) o[i * 4 + j] += b[i * 4 + k] * a[k * 4 + j]; return o; };
 function ground(x, z) { const n = now, i = Math.round(x / n.cellSize + (n.width - 1) / 2), j = Math.round(z / n.cellSize + (n.height - 1) / 2); return i < 0 || j < 0 || i >= n.width || j >= n.height ? 0 : Math.max(0, n.heights[j * n.width + i]); }
 function pan(dx, dz) { const L = (t.width - 1) * t.cellSize / 2, M = (t.height - 1) * t.cellSize / 2, c = Math.cos(yaw), s = Math.sin(yaw); tx = Math.max(-L, Math.min(L, tx + dx * c + dz * s)); tz = Math.max(-M, Math.min(M, tz - dx * s + dz * c)); }   // dx to the right, dz towards the viewer
 const exag = () => +$('ex').value * t.stretch;   // big maps are flatter: drawn taller or nothing would show
 function draw() {
-  if (!t || !gl) return; const w = cv.clientWidth * devicePixelRatio | 0, h = cv.clientHeight * devicePixelRatio | 0; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  if (!t || !gl) return; const dpr = Math.min(2, devicePixelRatio), w = cv.clientWidth * dpr | 0, h = cv.clientHeight * dpr | 0; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   gl.viewport(0, 0, w, h); gl.clearColor(.62, .72, .8, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); const L = (t.width - 1) * t.cellSize, R = L * dist, ex = exag(), n = Math.max(3, R / 80), f = L * 5, g = 1 / Math.tan(.42), a = w / h;
   const cp = Math.cos(pitch), at = [tx, ground(tx, tz) * ex + 10, tz], eye = [tx + R * cp * Math.sin(yaw), at[1] + R * Math.sin(pitch), tz + R * cp * Math.cos(yaw)]; eye[1] = Math.max(eye[1], ground(eye[0], eye[2]) * ex + 15);   // never under the ground
   const nz = (v => { const l = Math.hypot(...v); return v.map(q => q / l); }), Z = nz([eye[0] - at[0], eye[1] - at[1], eye[2] - at[2]]), X = nz([Z[2], 0, -Z[0]]), Y = [Z[1] * X[2] - Z[2] * X[1], Z[2] * X[0] - Z[0] * X[2], Z[0] * X[1] - Z[1] * X[0]], dot = v => -(v[0] * eye[0] + v[1] * eye[1] + v[2] * eye[2]);
   const P = new Float32Array([g / a, 0, 0, 0, 0, g, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0]), V = new Float32Array([X[0], Y[0], Z[0], 0, X[1], Y[1], Z[1], 0, X[2], Y[2], Z[2], 0, dot(X), dot(Y), dot(Z), 1]);
-  gl.uniformMatrix4fv(loc.m, false, mul(P, V)); gl.uniform1f(loc.e, exag()); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, 0);
+  gl.uniformMatrix4fv(loc.m, false, mul(P, V)); gl.uniform1f(loc.e, exag()); gl.uniform3f(loc.g, now.width, now.height, now.cellSize); gl.uniform3f(loc.eye, ...eye); gl.uniform4f(loc.far, .62, .72, .8, L); 
+  // which tiles are in view, and which are close enough to deserve more points (a cell wider than 7 pixels)
+  const M = mul(P, V), seen = [], wish = []; frame++;
+  for (const q of tiles) {
+    let out = 63; for (let k = 0; k < 8; k++) { const x = k & 1 ? q.hx : q.lx, y = k & 2 ? q.hi * ex * 1.05 : 0, z = k & 4 ? q.hz : q.lz, c = [0, 1, 2, 3].map(i => M[i] * x + M[4 + i] * y + M[8 + i] * z + M[12 + i]); out &= (c[0] < -c[3]) | (c[0] > c[3]) << 1 | (c[1] < -c[3]) << 2 | (c[1] > c[3]) << 3 | (c[2] < -c[3]) << 4 | (c[2] > c[3]) << 5; } if (out) continue; seen.push(q);
+    const D = Math.hypot(Math.max(q.lx - eye[0], 0, eye[0] - q.hx), Math.max(0, eye[1] - q.hi * ex), Math.max(q.lz - eye[2], 0, eye[2] - q.hz)); q.px = now.cellSize * g * h / 2 / Math.max(1, D); if (q.px > 7) wish.push(q);
+  }
+  if (!timer) { wish.sort((a, b) => b.px - a.px); wish.length = Math.min(wish.length, MAX_FINE); const t0 = performance.now(); let left = 0; for (const q of wish) { q.used = frame; if (q.fine) continue; if (performance.now() - t0 < 5) refine(q); else left++; }
+    const have = tiles.filter(q => q.fine); if (have.length > MAX_FINE) { have.sort((a, b) => a.used - b.used); for (const q of have.slice(0, have.length - MAX_FINE)) if (q.used !== frame) { drop(q.fine); q.fine = null; } }
+    if (left && !again) again = requestAnimationFrame(() => { again = 0; if ($('view').value === '3d') draw(); }); }
+  gl.bindVertexArray(base.vao); for (const q of seen) if (!q.fine) gl.drawElements(gl.TRIANGLES, q.count, gl.UNSIGNED_INT, q.from);
+  for (const q of seen) if (q.fine) { gl.bindVertexArray(q.fine.vao); gl.drawElements(gl.TRIANGLES, (TILE * FINE) ** 2 * 6, gl.UNSIGNED_SHORT, 0); }
+  gl.bindVertexArray(null);
 }
 function show() { const v = $('view').value; $('flat').hidden = v === '3d'; $('help').hidden = v !== '3d'; if (v === '3d') return draw(); const im = T.render(now, { style: v, scale: now.width > 450 || timer ? 1 : 2 }), c = $('flat'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'), d = x.createImageData(im.width, im.height); for (let i = 0, j = 0; i < im.data.length; i += 3, j += 4) { d.data[j] = im.data[i]; d.data[j + 1] = im.data[i + 1]; d.data[j + 2] = im.data[i + 2]; d.data[j + 3] = 255; } x.putImageData(d, 0, 0); }
 // The bar: 0 to n - 1 are the steps, n is the finished map at full detail

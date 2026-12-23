@@ -111,6 +111,7 @@ The real places are few for each type (2 to 5), so the ranges are narrow and onl
 - Tuned on real data for maps 5 to 15 km wide with peaks up to 650 m. The 100 km and 1000 km sizes reuse the same erosion with more ranges and higher peaks; they were judged by eye, not measured against real data.
 - On those sizes pictures and the 3D view draw the heights taller than they are, or the ranges would look flat. The files keep the true metres.
 - The sea floor is a plain smooth ramp.
+- Close to the camera the viewer smooths the surface and adds a fine grain, a few tiles at a time. This is only for looking: the files keep the original cells.
 - With `--plains`, and for islands and fjords at 100 km and above, an older and less realistic model is used. `hills` and `coast` ignore `--plains` and exist only up to `L`.
 - Rivers are still too steep at the top and too flat at the bottom.
 - An `L` map takes about 3 to 10 s, the big sizes 10 to 40 s.
