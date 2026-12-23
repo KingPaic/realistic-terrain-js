@@ -17,6 +17,12 @@
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const v = Math.round(Math.max(0, z[y * W + x]) / maxHeight * 65535), o = y * (W * 2 + 1) + 1 + x * 2; raw[o] = v >> 8; raw[o + 1] = v & 255; }
     return png(W, H, 16, 0, raw, deflate);
   }
+  // 8-bit water map, same pixels as the heightmap: 0 = land, 128 = sea, lakes and wide rivers, 255 = river courses, thicker where more water runs
+  function waterPNG(t, deflate) {
+    const { width: W, height: H, heights: z, cellSize: C } = t, raw = new Uint8Array((W + 1) * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (z[y * W + x] <= 0) raw[y * (W + 1) + 1 + x] = 128;
+    for (const r of t.rivers) for (const p of r.points) { if (z[p[1] * W + p[0]] <= 0) continue; const R = Math.min(2.2, 0.3 * Math.pow(p[2] / (C * C / 625), 0.4)), n = Math.floor(R); for (let y = Math.max(0, p[1] - n); y <= Math.min(H - 1, p[1] + n); y++) for (let x = Math.max(0, p[0] - n); x <= Math.min(W - 1, p[0] + n); x++) if (Math.hypot(x - p[0], y - p[1]) <= R && z[y * W + x] > 0) raw[y * (W + 1) + 1 + x] = 255; }
+    return png(W, H, 8, 0, raw, deflate);
+  }
   function sample(z, W, H, X, Y) { const x = Math.max(0, Math.min(W - 1.001, X)), y = Math.max(0, Math.min(H - 1.001, Y)), i = (y | 0) * W + (x | 0), u = x % 1, v = y % 1; return (z[i] * (1 - u) + z[i + 1] * u) * (1 - v) + (z[i + W] * (1 - u) + z[i + W + 1] * u) * v; }
   // 16-bit little-endian RAW, square, resampled: Unity Terrain "Import Raw" (513, 1025, 2049...), bottom row first
   function raw16(t, size) { const o = new Uint8Array(size * size * 2); for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { const v = Math.round(Math.max(0, sample(t.heights, t.width, t.height, x / (size - 1) * (t.width - 1), (1 - y / (size - 1)) * (t.height - 1))) / t.maxHeight * 65535), i = (y * size + x) * 2; o[i] = v & 255; o[i + 1] = v >> 8; } return o; }
@@ -61,6 +67,6 @@
     const js = JSON.stringify({ asset: { version: '2.0', generator: 'realistic-terrain-js' }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0, name: 'terrain' }], materials: [{ pbrMetallicRoughness: { metallicFactor: 0, roughnessFactor: 1 } }], meshes: [{ primitives: [{ attributes: { POSITION: 0, NORMAL: 1, COLOR_0: 2 }, indices: 3, material: 0 }] }], buffers: [{ byteLength: bin.length }], bufferViews: [{ buffer: 0, byteOffset: 0, byteLength: o1, target: 34962 }, { buffer: 0, byteOffset: o1, byteLength: o2 - o1, target: 34962 }, { buffer: 0, byteOffset: o2, byteLength: o3 - o2, target: 34962 }, { buffer: 0, byteOffset: o3, byteLength: bin.length - o3, target: 34963 }], accessors: [{ bufferView: 0, componentType: 5126, count: n, type: 'VEC3', min: lo, max: hi }, { bufferView: 1, componentType: 5126, count: n, type: 'VEC3' }, { bufferView: 2, componentType: 5121, normalized: true, count: n, type: 'VEC4' }, { bufferView: 3, componentType: 5125, count: m.indices.length, type: 'SCALAR' }] });
     const j = new TextEncoder().encode(js + ' '.repeat((4 - js.length % 4) % 4)), hd = new Uint8Array(20), v = new DataView(hd.buffer); v.setUint32(0, 0x46546c67, true); v.setUint32(4, 2, true); v.setUint32(8, 28 + j.length + bin.length, true); v.setUint32(12, j.length, true); v.setUint32(16, 0x4e4f534a, true); const h2 = new Uint8Array(8), v2 = new DataView(h2.buffer); v2.setUint32(0, bin.length, true); v2.setUint32(4, 0x004e4942, true); return join([hd, j, h2, bin]);
   }
-  const api = { heightmapPNG, imagePNG, render, raw16, mesh, glb };
+  const api = { heightmapPNG, waterPNG, imagePNG, render, raw16, mesh, glb };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; root.TerrainExport = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

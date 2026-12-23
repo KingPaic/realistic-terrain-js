@@ -7,7 +7,7 @@
 :root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#14181b;color:#e6e9ea;font:15px/1.45 system-ui,sans-serif;height:100vh;display:grid;grid-template-columns:270px 1fr}
 aside{padding:18px;overflow:auto;background:#1b2125}h1{font-size:18px;margin:0 0 14px}label{display:block;margin:0 0 10px;color:#a9b3b8}select,input[type=text],input[type=number]{display:block;width:100%;margin-top:3px;padding:7px;background:#11161a;color:#fff;border:1px solid #3a444a;border-radius:4px;font:inherit}
 label.row{display:flex;gap:8px;align-items:center}button{font:inherit;padding:8px 10px;border:0;border-radius:4px;background:#37434a;color:#fff;cursor:pointer;margin:0 4px 6px 0}button.go{background:#3f7d58;width:100%;margin-bottom:14px}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #8fd0a8}
-#info{margin:12px 0;color:#c9d1d5;white-space:pre-line}main{position:relative;min-width:0;min-height:0}canvas{width:100%;height:100%;display:block;touch-action:none}#flat{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#14181b}#help{position:absolute;left:12px;bottom:10px;font-size:13px;color:#10181c;background:#dfe8ecd0;padding:6px 10px;border-radius:4px;pointer-events:none}canvas:focus{outline:none}[hidden]{display:none!important}
+#info{margin:12px 0;color:#c9d1d5;white-space:pre-line}main{display:grid;grid-template-rows:1fr auto;min-width:0;min-height:0}#stage{position:relative;min-width:0;min-height:0;overflow:hidden}#film{display:flex;align-items:center;gap:12px;padding:10px 14px;background:#1b2125}#film button{margin:0;width:84px;flex:none}#film div{flex:1;min-width:0}#film output{display:block;color:#c9d1d5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#film input{width:100%;margin:4px 0 0;display:block;accent-color:#8fd0a8}h2{font-size:15px;margin:14px 0 8px}canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}#flat{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#14181b}#help{position:absolute;left:12px;bottom:10px;font-size:13px;color:#10181c;background:#dfe8ecd0;padding:6px 10px;border-radius:4px;pointer-events:none}canvas:focus{outline:none}[hidden]{display:none!important}
 @media(max-width:760px){body{grid-template-columns:1fr;grid-template-rows:auto 60vh;height:auto}}
 </style>
 </head>
@@ -24,9 +24,11 @@ label.row{display:flex;gap:8px;align-items:center}button{font:inherit;padding:8p
 <label>Vertical exaggeration<input id="ex" type="range" min="1" max="5" step="0.5" value="1.5" style="width:100%"></label>
 <button id="reset">Reset camera</button>
 <div id="info" role="status"></div>
-<button id="d1">Heightmap PNG</button><button id="d2">Picture PNG</button><button id="d3">3D model GLB</button><button id="d4">Rivers JSON</button><button id="d5">Unity RAW 1025</button>
+<h2>Download the finished map</h2>
+<button id="d1" title="16-bit greyscale: black is the sea, white the highest point">Heightmap PNG</button><button id="d6" title="Same pixels as the heightmap: black is land, grey the sea and wide water, white the rivers">Water map PNG</button><button id="d2">Picture PNG</button><button id="d3">3D model GLB</button><button id="d4">Rivers JSON</button><button id="d5">Unity RAW 1025</button>
 </aside>
-<main><canvas id="gl" tabindex="0" aria-label="3D terrain view"></canvas><div id="help">Drag: turn and tilt · Right-drag or Shift+drag: move · Wheel: zoom<br>Click the map, then W A S D or arrows: move · Q E: turn · R F: tilt</div><canvas id="flat" hidden></canvas></main>
+<main><div id="stage"><canvas id="gl" tabindex="0" aria-label="3D terrain view"></canvas><div id="help">Drag: turn and tilt · Right-drag or Shift+drag: move · Wheel: zoom<br>Click the map, then W A S D or arrows: move · Q E: turn · R F: tilt</div><canvas id="flat" hidden></canvas></div>
+<div id="film"><button id="play">Play</button><div><output id="name" for="at">&nbsp;</output><input id="at" type="range" min="0" max="0" value="0" aria-label="Step of the generation"></div></div></main>
 <script>
 // Generatore di rilievi realistici. JavaScript puro, deterministico, nessuna dipendenza.
 //   creaRilievo(seed, tipo, W, H, metriPerCella) -> Float32Array(W*H) in 0..1, mare a 0,43
@@ -91,6 +93,8 @@ label.row{display:flex;gap:8px;align-items:center}button{font:inherit;padding:8p
     for (let j = 0; j < N; j++) { const i = ord[j]; acc[i] = 1; if (dir[i] === -1 && (base[i] || i % w === 0 || i % w === w - 1 || i < w || i >= N - w)) continue; let b = 0, r = -1; const e = G.ex; for (let d = 0; d < 8; d++) { const m = i + DY[d] * w + DX[d], q = e ? e[i * 8 + d] : 1 / DD[d], s = (f[i] - f[m]) * q; if (s > b) { b = s; r = m; if (e) G.lun[i] = 1 / q; } } dir[i] = r; }
     for (let j = N - 1; j >= 0; j--) { const i = ord[j], r = dir[i]; if (r >= 0) acc[r] += acc[i]; }
   }
+  // Registratore facoltativo delle fasi (creaRilievo.registra): riceve il nome della fase e la griglia, non cambia mai la mappa
+  let film = null;
   // Un passo: sollevamento + scavo dei fiumi (E = K A^0,45 S), risolto dalla foce verso monte. A0: area del versante, sotto la quale non c'e' un torrente.
   function erodi(G, dt, U, K, A0, soglia) {
     acqua(G); const { w, dx, N, z, f, dir, acc, ord, base } = G, a1 = dx * dx;
@@ -101,6 +105,7 @@ label.row{display:flex;gap:8px;align-items:center}button{font:inherit;padding:8p
       const d = Math.abs(r - i), F = k * Math.pow(A + A0, 0.45) * dt / (dx * (G.ex ? G.lun[i] : d === 1 || d === w ? 1 : R2));
       const v = (z[i] + dt * U[i] + F * z[r]) / (1 + F); z[i] = v > z[r] ? v : z[r] + 0.002;
     }
+    if (film) film('erosion', G);
   }
   // Frane: nessun versante sale piu' di s (tangente) dai vicini. s puo' variare da cella a cella
   function frane(G, s, giri) {
@@ -281,7 +286,7 @@ label.row{display:flex;gap:8px;align-items:center}button{font:inherit;padding:8p
     creaRilievo.ultimo = info; return meglio;
   }
   function unTentativo(seed, tipo, W, H, cella, opz) {
-    opz = opz || {};
+    opz = opz || {}; if (film) film('restart');
     seed = seed | 0; if (!TIPI.includes(tipo)) tipo = 'continente'; cella = cella || 25;
     const LX = (W - 1) * cella, LY = (H - 1) * cella, P = pianta(seed, tipo, LX, LY, opz), { r, tg } = P;
     const livello = m => { const w = Math.max(8, Math.round((W - 1) / m) + 1), h = Math.max(8, Math.round((H - 1) / m) + 1); return [w, h, LX / (w - 1)]; };
@@ -479,14 +484,17 @@ label.row{display:flex;gap:8px;align-items:center}button{font:inherit;padding:8p
     const src = Uint8Array.from(T, v => v < 1e8 ? 1 : 0), d0 = distanza(src, w, h, cella); dF.set(d0);
     const tx = (r() - 0.5) * 0.16, ty = (r() - 0.5) * 0.16;
     for (let i = 0; i < N; i++) { const [x, y] = met(i), n = nA(x / 5200 + 5, y / 5200, 3), gr = nB(x / 1900, y / 1900 + 4, 4); let v = 0.76 + tx * x / LX * 2 + ty * y / LY * 2 + 0.13 * n; v += 0.04 * smooth(0.02, 0.14, gr) + 0.07 * smooth(0.36, 0.44, gr) + 0.03 * nK(x / 700, y / 700, 3); P0[i] = Hp * v; G.base[i] = src[i]; G.z[i] = src[i] ? 0 : P0[i] - Hp * 0.34 * Math.exp(-dF[i] / 1500) + 5 * nK(x / 160, y / 160, 2); }
+    if (film) film('plateau', G, P0);
     irregolare(G, seed + 3, 0.95); const U = new Float32Array(N), K = new Float32Array(N); for (let i = 0; i < N; i++) { const [x, y] = met(i); K[i] = 0.02 * Math.exp(0.9 * nK(x / 2100 + 7, y / 2100, 3)); }
     for (let s = 0; s < 9; s++) erodi(G, 1.1, U, K, 0, 0); acqua(G);
+    if (film) film('route', G, G.z.map((v, i) => src[i] ? T[i] : v + 8));
     // altopiano appena inciso
     for (let i = 0; i < N; i++) P0[i] = Math.min(P0[i], G.base[i] ? 1e9 : lerp(P0[i], G.z[i], 0.16));
     const Z = new Float32Array(N), canale = new Uint8Array(N), { ord, dir, acc } = G, a1 = cella * cella;
     for (let j = 0; j < N; j++) { const i = ord[j], q = dir[i]; if (src[i]) { Z[i] = T[i]; canale[i] = 1; continue; } Z[i] = P0[i]; if (q < 0 || !canale[q]) continue; const A = acc[i] * a1; if (A < 3e4) continue; const [x, y] = met(i), forza = Math.exp(1.5 * nK(x / 3000, y / 3000 + 9, 2)), S = Math.min(1.1, 62 * forza * Math.pow(A, -0.45)), v = Z[q] + S * cella * G.lun[i]; if (v < P0[i] - 4) { Z[i] = v; canale[i] = 1; } }
     // fondo piatto del fiume grande
     for (const [p, l] of corsi) for (let k = 0; k < p.length; k++) { const X = Math.round((p[k][0] + LX / 2) / cella), Y = Math.round((p[k][1] + LY / 2) / cella), i0 = cel(p[k][0], p[k][1]); if (i0 < 0) continue; const R = Math.ceil(l * 1.5 / cella), m = l * (1 + 0.35 * nB(k / 60, l, 2)); for (let y = Math.max(0, Y - R); y <= Math.min(h - 1, Y + R); y++) for (let x = Math.max(0, X - R); x <= Math.min(w - 1, X + R); x++) { const d = Math.hypot(x - X, y - Y) * cella, i = y * w + x; if (d <= m) Z[i] = Math.min(Z[i], T[i0] + d * 0.05); } }
+    if (film) film('channels', G, Z, canale);
     // strati
     const passo = 0.5, nT = 1500, pend = new Float32Array(nT); let q = 0; while (q < nT) for (const [s, g] of [[22 + r() * 40, 0.42 + r() * 0.15], [26 + r() * 45, 1.5 + r() * 0.5], [r() < 0.55 ? 4 + r() * 9 : 0, 0.09]]) for (let a = 0; a < s && q < nT; a += passo) pend[q++] = g;
     const sali = d => { const t = new Float32Array(nT); for (let j = 0; j < nT; j++) { let a = j, m = d; while (a < nT && m > 0) { const c = passo / pend[a]; if (c > m) break; m -= c; a++; } t[j] = a * passo + (a < nT ? m * pend[a] : 0); } return t; }, s1 = sali(cella), s2 = sali(cella * R2);
@@ -513,14 +521,14 @@ label.row{display:flex;gap:8px;align-items:center}button{font:inherit;padding:8p
     }
     for (let i = 0; i < N; i++) { const x = i % w, y = (i / w) | 0; if (!x || !y || x === w - 1 || y === h - 1) G.z[i] = isolati ? 0 : G.z[i] * 0.5; }
     irregolare(G, seed + 4, 0.9); for (let k = 0; k < 46; k++) { erodi(G, 22, U, K, 4.2e4, 0); frane(G, isolati ? 0.4 : 0.5, 1); liscia(G, 0.27, 1); }
-    const v = Float32Array.from(G.z).sort(), k = Hp / Math.max(1, v[(N * 0.998) | 0]); for (let i = 0; i < N; i++) G.z[i] *= k;
+    const v = Float32Array.from(G.z).sort(), k = Hp / Math.max(1, v[(N * 0.998) | 0]); for (let i = 0; i < N; i++) G.z[i] *= k; if (film) film('scaled', G);
     // fondovalle larghi in proporzione alla portata
     acqua(G); const cc = []; for (let i = 0; i < N; i++) { const A = G.acc[i] * dx * dx / 1e6; if (T[i] || A > 0.5) cc.push({ i, z: G.z[i] + 0.3, r: T[i] ? 150 + 170 * nB((i % w) / 45, ((i / w) | 0) / 45 + 7, 2) : Math.min(150, 32 * Math.pow(A, 0.5)), t: 0.03, p: 1 }); } scava(G, cc);
-    liscia(G, 0.6, 2);
+    liscia(G, 0.6, 2); if (film) film('floors', G);
     // la pianura dei fiumi sale piano e copre i piedi dei colli
     const piano = isolati ? Hp * (0.02 + 0.03 * r()) : Hp * 0.03, gx = (r() - 0.5) * 0.002, gy = (r() - 0.5) * 0.002, m = isolati ? 7 : 5;
     for (let i = 0; i < N; i++) { const [x, y] = met(i), p = piano + gx * x + gy * y + 1.5 * nA(x / 900, y / 900, 3), d = G.z[i] - p; G.z[i] = p + (d > m * 12 ? d : m * Math.log1p(Math.exp(d / m))); }
-    const lo = isolati ? Math.max(0, piano - 14) : 0; for (let i = 0; i < N; i++) G.z[i] -= lo;
+    const lo = isolati ? Math.max(0, piano - 14) : 0; for (let i = 0; i < N; i++) G.z[i] -= lo; if (film) film('plain', G);
     G = passaA(G, w0, h0, cella); for (let i = 0; i < G.N; i++) { const x = (i % w0) * cella, y = ((i / w0) | 0) * cella, q = G.z[i]; G.z[i] = q + 4.5 * nK(x / 210, y / 210, 4) * smooth(25, 90, q); } return ritaglia(G, W, H);
   }
   // come ritaglia, ma con il mare: z <= 0 diventa un fondale liscio
@@ -545,10 +553,11 @@ label.row{display:flex;gap:8px;align-items:center}button{font:inherit;padding:8p
   // paesaggio scavato dai fiumi su celle doppie, poi allagato fino a lasciare la quota di terra voluta
   function allagato(G, seed, U, K, o) {
     const N = G.N, dx = G.dx; irregolare(G, seed + 4, 0.9); for (let k = 0; k < o.passi; k++) { erodi(G, 22, U, K, o.A0, 0); frane(G, o.taglio, 1); liscia(G, o.creep, 1); }
-    const v = Float32Array.from(G.z).sort(), k0 = 1 / Math.max(1, v[(N * 0.998) | 0]); for (let i = 0; i < N; i++) G.z[i] *= k0 * o.alto;
+    const v = Float32Array.from(G.z).sort(), k0 = 1 / Math.max(1, v[(N * 0.998) | 0]); for (let i = 0; i < N; i++) G.z[i] *= k0 * o.alto; if (film) film('scaled', G);
     const cx = []; for (let y = (G.h * 0.115) | 0; y < G.h * 0.885; y++) for (let x = (G.w * 0.115) | 0; x < G.w * 0.885; x++) cx.push(G.z[y * G.w + x]); cx.sort((a, b) => a - b); const q = cx[Math.floor((1 - o.terra) * (cx.length - 1))];
     for (let i = 0; i < N; i++) G.z[i] -= q;
     if (o.pieno) { let mx = 1; for (let i = 0; i < N; i++) if (G.z[i] > mx) mx = G.z[i]; for (let i = 0; i < N; i++) if (G.z[i] > 0) G.z[i] = mx * Math.pow(G.z[i] / mx, o.pieno); }
+    if (film) film('sea', G);
     if (o.valle) { G.base.fill(0); acqua(G); const cc = []; for (let i = 0; i < N; i++) { const A = G.acc[i] * dx * dx / 1e6; if (A > 0.5 && G.z[i] > 0) cc.push({ i, z: G.z[i] + 0.3, r: Math.min(330, o.valle * Math.pow(A, 0.5)), t: 0.03, p: 1 }); } scava(G, cc); }
   }
   // costa: un pezzo di terraferma che continua oltre la mappa, con i monti all'interno e il mare che ha risalito le valli
@@ -564,6 +573,7 @@ label.row{display:flex;gap:8px;align-items:center}button{font:inherit;padding:8p
     }
     allagato(G, seed, U, K, { passi: 42, A0: 3e4, taglio: 0.6, creep: 0.16, alto: 620 + 260 * r(), terra, valle: 38, pieno: 0.88 }); liscia(G, 0.4, 1);
     spiagge(G, roccia ? 120 : 260 + 220 * r(), roccia ? 2 : 8, nA); const m = 4; for (let i = 0; i < N; i++) if (G.z[i] > 0) { const d = G.z[i] - 3; G.z[i] = Math.max(1.2, 0.6 + (d > 60 ? d : m * Math.log1p(Math.exp(d / m)))); }
+    if (film) film('beach', G);
     return rifinisci(G, w0, h0, W, H, cella, nK, nA, 40, 25, roccia ? 26 : 10);
   }
   // dalla griglia larga a quella fine: riva frastagliata, piccole forme, pulizia
@@ -593,12 +603,12 @@ label.row{display:flex;gap:8px;align-items:center}button{font:inherit;padding:8p
     const T = Uint8Array.from(G.base);
     for (let i = 0; i < N; i++) { const [x, y] = met(i), X = i % w, Y = (i / w) | 0; if (!X || !Y || X === w - 1 || Y === h - 1) G.base[i] = 1; U[i] = (0.6 + 0.45 * nA(x / 3000, y / 3000, 2)) * 0.5; K[i] = 0.02 * Math.exp(0.8 * nK(x / 1500, y / 1500, 3)); G.z[i] = G.base[i] ? 0 : 60 + 50 * nB(x / 1800, y / 1800, 4); }
     irregolare(G, seed + 4, 0.9); for (let k = 0; k < 40; k++) { erodi(G, 22, U, K, 4e4, 0); frane(G, 1.0, 1); liscia(G, 0.12, 1); }
-    const v = Float32Array.from(G.z).sort(), k0 = (alto ? 900 : 760 + 150 * r()) / Math.max(1, v[(N * 0.998) | 0]); for (let i = 0; i < N; i++) G.z[i] *= k0;
+    const v = Float32Array.from(G.z).sort(), k0 = (alto ? 900 : 760 + 150 * r()) / Math.max(1, v[(N * 0.998) | 0]); for (let i = 0; i < N; i++) G.z[i] *= k0; if (film) film('scaled', G);
     if (alto) { for (let i = 0; i < N; i++) { const [x, y] = met(i), t = 470 + 230 * nA(x / 3300 + 7, y / 3300, 3) + 90 * nB(x / 1100, y / 1100 + 7, 3), d = (G.z[i] * 1.5 + 90 - t) / 70; if (!G.base[i]) G.z[i] = Math.max(2, t - 70 * Math.log1p(Math.exp(-Math.min(40, d))) + (d > 0 ? 0.22 * (G.z[i] * 1.5 + 90 - t) : 0)); } liscia(G, 0.6, 5); }
     acqua(G);
     // conca del ghiacciaio: larga secondo il ghiaccio raccolto, fondo quasi piatto, testate a circo
     const cc = []; for (let i = 0; i < N; i++) { const A = T[i] ? 3e7 : G.acc[i] * dx * dx, X = i % w, Y = (i / w) | 0; if (T[i] || A > (alto ? 1.2e6 : 3.2e5) && !G.base[i]) { const q = Math.pow(Math.min(A, 3e7) / 1e6, 0.33), l = Math.min(largo, (alto ? 130 : 205) * q) * (1 + 0.3 * nA(X / 26, Y / 26, 2)); const nasce = alto && !T[i] ? smooth(1.2e6, 5e6, A) : 1; cc.push({ i, z: G.z[i] - (alto && !T[i] ? 75 * nasce : 50 * Math.min(2.2, q)), r: l * 1.75, w: l, t: alto && !T[i] ? 24 + 40 * nasce : 62 + 18 * q, p: 2 }); } } scava(G, cc);
-    frane(G, 1.25, 1); if (alto) liscia(G, 0.6, 3); else liscia(G, 0.35, 1); const cx = []; for (let y = (h * 0.115) | 0; y < h * 0.885; y++) for (let x = (w * 0.115) | 0; x < w * 0.885; x++) cx.push(G.z[y * w + x]); cx.sort((a, b) => a - b); const mare = cx[Math.floor((1 - terra) * (cx.length - 1))]; for (let i = 0; i < N; i++) G.z[i] -= mare;
+    frane(G, 1.25, 1); if (alto) liscia(G, 0.6, 3); else liscia(G, 0.35, 1); if (film) film('ice', G); const cx = []; for (let y = (h * 0.115) | 0; y < h * 0.885; y++) for (let x = (w * 0.115) | 0; x < w * 0.885; x++) cx.push(G.z[y * w + x]); cx.sort((a, b) => a - b); const mare = cx[Math.floor((1 - terra) * (cx.length - 1))]; for (let i = 0; i < N; i++) G.z[i] -= mare; if (film) film('sea', G);
     return rifinisci(G, w0, h0, W, H, cella, nK, nA, 6, 25, 14);
   }
   const scritta = (seed, W, H, cella, parola, opz) => creaRilievo(seed, 'isole', W, H, cella, Object.assign({}, opz, { parola }));
@@ -615,6 +625,7 @@ label.row{display:flex;gap:8px;align-items:center}button{font:inherit;padding:8p
     for (const s of S) { const p = []; let c = s, o = 1; while (c >= 0) { p.push([c % W, (c / W) | 0, +area[c].toFixed(3), +Math.max(0, z[c]).toFixed(1)]); if (!canale[c] || fatto[c]) break; o = Math.max(o, ordine[c]); fatto[c] = 1; c = dir[c]; } if (p.length > 3) out.push({ ordine: o, punti: p }); }
     return { fiumi: out, area };
   }
+  creaRilievo.registra = f => { film = f; };
   creaRilievo.fiumi = fiumi;
   creaRilievo.prova = { scritta, catena: catenaMontuosa, amazzonia, canyon: altopiano, colline, costa, arcipelago, fiordi: fiordoVero };
   creaRilievo.TIPI = TIPI; creaRilievo.TAGLIE = { S: [201, 133], M: [401, 265], L: [601, 397] };
@@ -640,6 +651,12 @@ label.row{display:flex;gap:8px;align-items:center}button{font:inherit;padding:8p
     const { width: W, height: H, heights: z, maxHeight } = t, raw = new Uint8Array((W * 2 + 1) * H);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const v = Math.round(Math.max(0, z[y * W + x]) / maxHeight * 65535), o = y * (W * 2 + 1) + 1 + x * 2; raw[o] = v >> 8; raw[o + 1] = v & 255; }
     return png(W, H, 16, 0, raw, deflate);
+  }
+  // 8-bit water map, same pixels as the heightmap: 0 = land, 128 = sea, lakes and wide rivers, 255 = river courses, thicker where more water runs
+  function waterPNG(t, deflate) {
+    const { width: W, height: H, heights: z, cellSize: C } = t, raw = new Uint8Array((W + 1) * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (z[y * W + x] <= 0) raw[y * (W + 1) + 1 + x] = 128;
+    for (const r of t.rivers) for (const p of r.points) { if (z[p[1] * W + p[0]] <= 0) continue; const R = Math.min(2.2, 0.3 * Math.pow(p[2] / (C * C / 625), 0.4)), n = Math.floor(R); for (let y = Math.max(0, p[1] - n); y <= Math.min(H - 1, p[1] + n); y++) for (let x = Math.max(0, p[0] - n); x <= Math.min(W - 1, p[0] + n); x++) if (Math.hypot(x - p[0], y - p[1]) <= R && z[y * W + x] > 0) raw[y * (W + 1) + 1 + x] = 255; }
+    return png(W, H, 8, 0, raw, deflate);
   }
   function sample(z, W, H, X, Y) { const x = Math.max(0, Math.min(W - 1.001, X)), y = Math.max(0, Math.min(H - 1.001, Y)), i = (y | 0) * W + (x | 0), u = x % 1, v = y % 1; return (z[i] * (1 - u) + z[i + 1] * u) * (1 - v) + (z[i + W] * (1 - u) + z[i + W + 1] * u) * v; }
   // 16-bit little-endian RAW, square, resampled: Unity Terrain "Import Raw" (513, 1025, 2049...), bottom row first
@@ -685,7 +702,7 @@ label.row{display:flex;gap:8px;align-items:center}button{font:inherit;padding:8p
     const js = JSON.stringify({ asset: { version: '2.0', generator: 'realistic-terrain-js' }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0, name: 'terrain' }], materials: [{ pbrMetallicRoughness: { metallicFactor: 0, roughnessFactor: 1 } }], meshes: [{ primitives: [{ attributes: { POSITION: 0, NORMAL: 1, COLOR_0: 2 }, indices: 3, material: 0 }] }], buffers: [{ byteLength: bin.length }], bufferViews: [{ buffer: 0, byteOffset: 0, byteLength: o1, target: 34962 }, { buffer: 0, byteOffset: o1, byteLength: o2 - o1, target: 34962 }, { buffer: 0, byteOffset: o2, byteLength: o3 - o2, target: 34962 }, { buffer: 0, byteOffset: o3, byteLength: bin.length - o3, target: 34963 }], accessors: [{ bufferView: 0, componentType: 5126, count: n, type: 'VEC3', min: lo, max: hi }, { bufferView: 1, componentType: 5126, count: n, type: 'VEC3' }, { bufferView: 2, componentType: 5121, normalized: true, count: n, type: 'VEC4' }, { bufferView: 3, componentType: 5125, count: m.indices.length, type: 'SCALAR' }] });
     const j = new TextEncoder().encode(js + ' '.repeat((4 - js.length % 4) % 4)), hd = new Uint8Array(20), v = new DataView(hd.buffer); v.setUint32(0, 0x46546c67, true); v.setUint32(4, 2, true); v.setUint32(8, 28 + j.length + bin.length, true); v.setUint32(12, j.length, true); v.setUint32(16, 0x4e4f534a, true); const h2 = new Uint8Array(8), v2 = new DataView(h2.buffer); v2.setUint32(0, bin.length, true); v2.setUint32(4, 0x004e4942, true); return join([hd, j, h2, bin]);
   }
-  const api = { heightmapPNG, imagePNG, render, raw16, mesh, glb };
+  const api = { heightmapPNG, waterPNG, imagePNG, render, raw16, mesh, glb };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; root.TerrainExport = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
@@ -699,22 +716,54 @@ label.row{display:flex;gap:8px;align-items:center}button{font:inherit;padding:8p
   const SIZES = { S: [201, 133, 25], M: [401, 265, 25], L: [601, 397, 25], '100km': [901, 595, 1000 / 9], '1000km': [1001, 661, 1000] };
   // Big maps: the erosion runs on 25 m cells, then lengths and heights are stretched. top: height of a full-scale peak, metres
   const BIG = { '100km': { level: 1, top: { atoll: 900, amazon: 975, canyon: 2300, fjords: 1900, islands: 2600, word: 2600, other: 3400 } }, '1000km': { level: 2, top: { islands: 4200, word: 4200, other: 5600 } } };
-  /** generateTerrain({ type, seed, size ('S' | 'M' | 'L' | '100km' | '1000km') | width+height, cellSize, word, plains, riverArea })
+  // Turns the stages reported by the core into a film: heights in metres on one grid, which covers exactly the finished map
+  const LABEL = { plateau: 'A plateau', route: 'Water finds its way to one river', channels: 'Rivers cut down, side canyons climb', walls: 'Walls retreat, layer by layer', tops: 'Ice widens the valleys', ice: 'Ice widens the valleys', floors: 'Rivers widen the valley floors', plain: 'Sediment fills the plains', sea: 'The sea floods the valleys', beach: 'Beaches close the bays', last: 'Finishing touches' };
+  const LEVEL = ['Land rises while rivers cut it', 'Finer valleys', 'Finest valleys'];
+  function recorder(type, W, H, G) {
+    const w = W > 401 ? ((W - 1) >> 1) + 1 : W, h = H > 401 || W > 401 ? ((H - 1) >> 1) + 1 : H, raw = [];
+    const fit = (z, gw, gh, dx) => { const o = new Float32Array(w * h), ax = (W - 1) * G / (w - 1) / dx, ay = (H - 1) * G / (h - 1) / dx, cx = (gw - 1) / 2, cy = (gh - 1) / 2; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const X = Math.max(0, Math.min(gw - 1, cx + (x - (w - 1) / 2) * ax)), Y = Math.max(0, Math.min(gh - 1, cy + (y - (h - 1) / 2) * ay)), a = Math.min(gw - 2, X | 0), b = Math.min(gh - 2, Y | 0), u = X - a, v = Y - b, i = b * gw + a; o[y * w + x] = (z[i] * (1 - u) + z[i + 1] * u) * (1 - v) + (z[i + gw] * (1 - u) + z[i + gw + 1] * u) * v; } return o; };
+    const see = (name, g, z, extra) => { if (name === 'restart') { raw.length = 0; return; } if (name === 'erosion' && raw.some(s => s.name === 'plateau')) return;
+      let q = z || g.z; if (name === 'erosion') { const wet = type === 'hills' ? 1 : -30; q = q.map((v, i) => g.base[i] || v <= 0 ? wet : v); } raw.push({ name, z: fit(q, g.w, g.h, g.dx), level: g.w, mask: extra && fit(extra, g.w, g.h, g.dx) }); };
+    const top = z => { const s = Float32Array.from(z).sort(); return Math.max(1, s[(s.length * 0.9995) | 0]); }, mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+    // final: the finished heights in metres; up: stretch of the heights on big maps
+    const film = (final, up, C, max) => {
+      const cell = (W - 1) * C / (w - 1), end = fit(final, W, H, G), steps = [], add = (z, label, rivers) => steps.push({ label, width: w, height: h, cellSize: cell, heights: z, maxHeight: max, type, rivers }), metres = z => up === 1 ? z : z.map(v => v > 0 ? v * up : v);
+      const er = raw.filter(s => s.name === 'erosion'), rest = raw.filter(s => s.name !== 'erosion'), known = type === 'amazon' || type === 'atoll', goal = top(rest.length && rest[0].name === 'scaled' ? metres(rest[0].z) : end), sizes = [...new Set(er.map(s => s.level))], n0 = er.filter(s => s.level === sizes[0]).length;
+      er.forEach((s, j) => { const k = known ? 1 : goal / top(s.z) * (n0 > 20 && s.level === sizes[0] ? 0.25 + 0.75 * Math.min(1, j / 22) : 1); add(s.z.map(v => v > 0 ? v * k : v), known || n0 < 20 && sizes.length === 1 ? 'Streams cut the land' : LEVEL[Math.min(2, sizes.indexOf(s.level))]); });
+      let from = steps.length ? steps[steps.length - 1].heights : null; const blend = (to, label, n) => { if (from) for (let k = 1; k <= n; k++) add(k === n ? to : mix(from, to, k / n), label); else add(to, label); from = to; };
+      const by = {}; for (const s of rest) by[s.name] = s;
+      if (by.plateau) {   // canyon: the frames between one stage and the next are made here
+        const P = metres(by.plateau.z), Z = metres(by.channels.z), R = metres(by.route.z), a = cell * cell / 1e6; for (let k = 0; k < 3; k++) add(P, LABEL.plateau, []);
+        for (let k = 0; k < 10; k++) add(P, LABEL.route, core.fiumi(R, w, h, cell, a * 240 * Math.pow(200, 1 - k / 9)).fiumi.map(r => ({ order: r.ordine, points: r.punti })));
+        for (let k = 1; k <= 14; k++) { const d = max * 1.05 * Math.pow(k / 14, 1.3); add(P.map((v, i) => Math.max(Math.min(v, Z[i]), v - d)), LABEL.channels, []); }
+        const D = new Float32Array(w * h).fill(1e9), M = by.channels.mask, go = (i, j, c) => { if (D[j] + c < D[i]) D[i] = D[j] + c; }; for (let i = 0; i < D.length; i++) if (M[i] > 0.3) D[i] = 0;
+        for (let g = 0; g < 2; g++) { for (let y = 1; y < h; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; go(i, i - 1, 1); go(i, i - w, 1); go(i, i - w - 1, 1.41); go(i, i - w + 1, 1.41); } for (let y = h - 2; y >= 0; y--) for (let x = w - 2; x > 0; x--) { const i = y * w + x; go(i, i + 1, 1); go(i, i + w, 1); go(i, i + w + 1, 1.41); go(i, i + w - 1, 1.41); } }
+        const far = 34 * w / W; for (let k = 1; k <= 16; k++) { const d = far * k / 16; add(k === 16 ? end : end.map((v, i) => { const u = Math.max(0, Math.min(1, d - D[i])); return v * u + Z[i] * (1 - u); }), LABEL.walls, k === 16 ? undefined : []); }
+      } else { for (const s of rest) if (s.name !== 'scaled') blend(metres(s.z), LABEL[s.name], s.name === 'sea' ? 12 : 7); blend(end, LABEL.last, 5); }
+      return steps;
+    };
+    return { see, film };
+  }
+  // The rivers of a step, worked out only when asked for
+  const stepRivers = s => s.rivers || (s.rivers = core.fiumi(s.heights, s.width, s.height, s.cellSize, 640 * s.cellSize * s.cellSize / 1e6).fiumi.map(r => ({ order: r.ordine, points: r.punti })));
+  /** generateTerrain({ type, seed, size ('S' | 'M' | 'L' | '100km' | '1000km') | width+height, cellSize, word, plains, riverArea, steps })
    *  -> { type, seed, width, height, cellSize, heights: Float32Array (metres, sea <= 0, row by row from the top left),
-   *       maxHeight, landShare, stretch (how much flatter than a 10 km map: multiply heights by it for a similar look), rivers: [{ order, points: [[x, y, upstreamKm2, metres], ...] }], flow: Float32Array (upstream km2 per cell) } */
+   *       maxHeight, landShare, stretch (how much flatter than a 10 km map: multiply heights by it for a similar look), rivers: [{ order, points: [[x, y, upstreamKm2, metres], ...] }], flow: Float32Array (upstream km2 per cell),
+   *       steps (only with steps: true): how the map took shape, [{ label, width, height, cellSize, heights }, ...] } */
   function generateTerrain(o) {
     o = Object.assign({ type: 'mountains', seed: 1, size: 'M', plains: false }, o);
     if (!TYPES[o.type]) throw new Error('Unknown type "' + o.type + '". Use: ' + Object.keys(TYPES).join(', '));
     const s = SIZES[o.size] || SIZES.M, W = o.width | 0 || s[0], H = o.height | 0 || s[1], big = BIG[o.size], C = +o.cellSize || s[2]; if (big && !(big.top[o.type] || o.type in { mountains: 1, continent: 1, pangea: 1 })) throw new Error('"' + o.type + '" does not exist at ' + o.size + ': use mountains, continent, pangea, islands or word'); if (W < 64 || H < 64 || W * H > 4e6 || !(C > 0)) throw new Error('Size must be 64x64 to 4 million cells, cellSize > 0');
-    const k = TYPES[o.type], opt = { pianure: !!o.plains && !big, grande: big ? big.level : 0 }, G = big ? 25 : C, flat = o.type in { canyon: 1, atoll: 1, amazon: 1 }, seed = o.seed | 0, e = k === 'catena' ? core.prova.catena(seed, W, H, G, opt) : k === 'colline' || k === 'costa' ? core.prova[k](seed, W, H, G) : k === 'canyon' && !opt.pianure ? core.prova.canyon(seed, W, H, G) : k === 'isole' && !opt.pianure && !big ? core.prova.arcipelago(seed, W, H, G) : k === 'fiordi' && !opt.pianure && !big ? core.prova.fiordi(seed, W, H, G) : k === 'amazzonia' ? core.prova.amazzonia(seed, W, H, G) : k === 'scritta' ? core.prova.scritta(seed, W, H, G, String(o.word || 'HELLO'), opt) : core(seed, k, W, H, G, opt);
+    const k = TYPES[o.type], opt = { pianure: !!o.plains && !big, grande: big ? big.level : 0 }, G = big ? 25 : C, flat = o.type in { canyon: 1, atoll: 1, amazon: 1 }, seed = o.seed | 0, rec = o.steps ? recorder(o.type, W, H, G) : null; if (rec) core.registra(rec.see); let e; try { e = k === 'catena' ? core.prova.catena(seed, W, H, G, opt) : k === 'colline' || k === 'costa' ? core.prova[k](seed, W, H, G) : k === 'canyon' && !opt.pianure ? core.prova.canyon(seed, W, H, G) : k === 'isole' && !opt.pianure && !big ? core.prova.arcipelago(seed, W, H, G) : k === 'fiordi' && !opt.pianure && !big ? core.prova.fiordi(seed, W, H, G) : k === 'amazzonia' ? core.prova.amazzonia(seed, W, H, G) : k === 'scritta' ? core.prova.scritta(seed, W, H, G, String(o.word || 'HELLO'), opt) : core(seed, k, W, H, G, opt); } finally { core.registra(null); }
     let hi = 0; for (const v of e) if (v > hi) hi = v;
     // big maps: the highest point gets a real height for that scale, 80 to 100% of the maximum depending on the seed
     const up = !big ? 1 : flat ? big.top[o.type] / 650 : (big.top[o.type] || big.top.other) * (0.8 + 0.2 * Math.abs(seed * 0.618034 % 1)) / ((hi - 0.43) / 0.57 * 650);
     const z = new Float32Array(e.length); let max = 0, land = 0; for (let i = 0; i < z.length; i++) { z[i] = e[i] > 0.43 ? (e[i] - 0.43) / 0.57 * 650 * up : Math.min(-0.5, (e[i] - 0.43) / 0.43 * 120); if (z[i] > max) max = z[i]; if (z[i] > 0) land++; }
     const f = core.fiumi(z, W, H, C, o.riverArea || 640 * C * C / 1e6);
-    return { type: o.type, seed, width: W, height: H, cellSize: C, heights: z, maxHeight: max, stretch: C / 25 / up, landShare: land / z.length, rivers: f.fiumi.map(r => ({ order: r.ordine, points: r.punti })), flow: f.area };
+    const out = { type: o.type, seed, width: W, height: H, cellSize: C, heights: z, maxHeight: max, stretch: C / 25 / up, landShare: land / z.length, rivers: f.fiumi.map(r => ({ order: r.ordine, points: r.punti })), flow: f.area };
+    if (rec) out.steps = rec.film(z, up, C, max); return out;
   }
-  const api = Object.assign({ generateTerrain, TYPES: Object.keys(TYPES), SIZES }, ex);
+  const api = Object.assign({ generateTerrain, stepRivers, TYPES: Object.keys(TYPES), SIZES }, ex);
   if (node) module.exports = api; root.RealisticTerrain = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
@@ -723,7 +772,7 @@ label.row{display:flex;gap:8px;align-items:center}button{font:inherit;padding:8p
 'use strict';
 const T = RealisticTerrain, $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
 T.TYPES.forEach(k => $('type').add(new Option(k, k))); for (const k of ['type', 'seed', 'size', 'word']) if (q.has(k)) $(k).value = q.get(k);
-let t = null, yaw = 0.5, pitch = 0.5, dist = 1.1, tx = 0, tz = 0, count = 0;   // the camera circles the point (tx, tz) on the ground
+let t = null, now = null, timer = 0, yaw = 0.5, pitch = 0.5, dist = 1.1, tx = 0, tz = 0, count = 0;   // the camera circles the point (tx, tz) on the ground
 const home = () => { yaw = 0.5; pitch = 0.5; dist = 1.1; tx = tz = 0; };
 const cv = $('gl'), gl = cv.getContext('webgl2', { antialias: true, preserveDrawingBuffer: true });
 let prog, loc = {}; if (gl) {
@@ -734,9 +783,9 @@ in vec3 p,n;in vec4 c;uniform mat4 m;uniform float e;out vec3 N;out vec3 C;void 
 precision highp float;in vec3 N,C;out vec4 o;void main(){float s=max(0.,dot(normalize(N),normalize(vec3(-.6,.62,-.5))));o=vec4(C*(.3+.95*s),1.);}`)); gl.linkProgram(prog); gl.useProgram(prog); loc.m = gl.getUniformLocation(prog, 'm'); loc.e = gl.getUniformLocation(prog, 'e'); gl.enable(gl.DEPTH_TEST);
 }
 const bufs = gl ? [0, 1, 2, 3].map(() => gl.createBuffer()) : [];
-function upload() { const m = T.mesh(t, 1); count = m.indices.length; [['p', m.positions, 3, gl.FLOAT, false], ['n', m.normals, 3, gl.FLOAT, false], ['c', m.colors, 4, gl.UNSIGNED_BYTE, true]].forEach(([k, d, s, ty, nm], i) => { gl.bindBuffer(gl.ARRAY_BUFFER, bufs[i]); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); const l = gl.getAttribLocation(prog, k); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, s, ty, nm, 0, 0); }); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bufs[3]); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.indices, gl.STATIC_DRAW); }
+function upload() { const m = T.mesh(now, 1); count = m.indices.length; [['p', m.positions, 3, gl.FLOAT, false], ['n', m.normals, 3, gl.FLOAT, false], ['c', m.colors, 4, gl.UNSIGNED_BYTE, true]].forEach(([k, d, s, ty, nm], i) => { gl.bindBuffer(gl.ARRAY_BUFFER, bufs[i]); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); const l = gl.getAttribLocation(prog, k); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, s, ty, nm, 0, 0); }); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bufs[3]); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.indices, gl.STATIC_DRAW); }
 const mul = (a, b) => { const o = new Float32Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) for (let k = 0; k < 4; k++) o[i * 4 + j] += b[i * 4 + k] * a[k * 4 + j]; return o; };
-function ground(x, z) { const i = Math.round(x / t.cellSize + (t.width - 1) / 2), j = Math.round(z / t.cellSize + (t.height - 1) / 2); return i < 0 || j < 0 || i >= t.width || j >= t.height ? 0 : Math.max(0, t.heights[j * t.width + i]); }
+function ground(x, z) { const n = now, i = Math.round(x / n.cellSize + (n.width - 1) / 2), j = Math.round(z / n.cellSize + (n.height - 1) / 2); return i < 0 || j < 0 || i >= n.width || j >= n.height ? 0 : Math.max(0, n.heights[j * n.width + i]); }
 function pan(dx, dz) { const L = (t.width - 1) * t.cellSize / 2, M = (t.height - 1) * t.cellSize / 2, c = Math.cos(yaw), s = Math.sin(yaw); tx = Math.max(-L, Math.min(L, tx + dx * c + dz * s)); tz = Math.max(-M, Math.min(M, tz - dx * s + dz * c)); }   // dx to the right, dz towards the viewer
 const exag = () => +$('ex').value * t.stretch;   // big maps are flatter: drawn taller or nothing would show
 function draw() {
@@ -747,12 +796,16 @@ function draw() {
   const P = new Float32Array([g / a, 0, 0, 0, 0, g, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0]), V = new Float32Array([X[0], Y[0], Z[0], 0, X[1], Y[1], Z[1], 0, X[2], Y[2], Z[2], 0, dot(X), dot(Y), dot(Z), 1]);
   gl.uniformMatrix4fv(loc.m, false, mul(P, V)); gl.uniform1f(loc.e, exag()); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, 0);
 }
-function show() { const v = $('view').value; $('flat').hidden = v === '3d'; $('help').hidden = v !== '3d'; if (v === '3d') return draw(); const im = T.render(t, { style: v, scale: 2 }), c = $('flat'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'), d = x.createImageData(im.width, im.height); for (let i = 0, j = 0; i < im.data.length; i += 3, j += 4) { d.data[j] = im.data[i]; d.data[j + 1] = im.data[i + 1]; d.data[j + 2] = im.data[i + 2]; d.data[j + 3] = 255; } x.putImageData(d, 0, 0); }
-function make() { $('info').textContent = 'Eroding…'; $('go').disabled = true; setTimeout(() => { try { const a = performance.now(); t = T.generateTerrain({ type: $('type').value, seed: +$('seed').value || 1, size: $('size').value, word: $('word').value }); $('info').textContent = `${Math.round((t.width - 1) * t.cellSize / 100) / 10} x ${Math.round((t.height - 1) * t.cellSize / 100) / 10} km\nHighest point ${t.maxHeight.toFixed(0)} m${t.stretch > 1.3 ? '\nHeights drawn ' + exag().toFixed(1) + ' times taller' : ''}\n${t.rivers.length} rivers\n${((performance.now() - a) / 1000).toFixed(1)} s`; if (gl) upload(); else { $('info').textContent += '\nNo WebGL2: 3D view off'; if ($('view').value === '3d') $('view').value = 'relief'; } show(); } catch (e) { $('info').textContent = e.message; } $('go').disabled = false; }, 30); }
+function show() { const v = $('view').value; $('flat').hidden = v === '3d'; $('help').hidden = v !== '3d'; if (v === '3d') return draw(); const im = T.render(now, { style: v, scale: now.width > 450 || timer ? 1 : 2 }), c = $('flat'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'), d = x.createImageData(im.width, im.height); for (let i = 0, j = 0; i < im.data.length; i += 3, j += 4) { d.data[j] = im.data[i]; d.data[j + 1] = im.data[i + 1]; d.data[j + 2] = im.data[i + 2]; d.data[j + 3] = 255; } x.putImageData(d, 0, 0); }
+// The bar: 0 to n - 1 are the steps, n is the finished map at full detail
+function go(k) { const n = t.steps.length, s = t.steps[k]; if (s) { T.stepRivers(s); s.stretch = t.stretch; } now = s || t; $('at').max = n; $('at').value = k; $('name').textContent = s ? `${k + 1} of ${n + 1}: ${s.label}` : `${n + 1} of ${n + 1}: Finished map`; $('at').setAttribute('aria-valuetext', $('name').textContent); if (gl) upload(); show(); }
+function stop() { clearTimeout(timer); timer = 0; $('play').textContent = 'Play'; }
+function play() { if (!t) return; if (timer) { stop(); show(); return; } let k = +$('at').value; if (k >= t.steps.length) k = -1; $('play').textContent = 'Pause'; const next = () => { k++; const a = performance.now(); if (k >= t.steps.length) stop(); go(k); if (timer || k < t.steps.length) timer = setTimeout(next, Math.max(15, 110 - (performance.now() - a))); }; timer = 1; next(); }
+function make() { stop(); $('play').disabled = $('at').disabled = true; $('info').textContent = 'Eroding…'; $('go').disabled = true; setTimeout(() => { try { const a = performance.now(); t = T.generateTerrain({ type: $('type').value, seed: +$('seed').value || 1, size: $('size').value, word: $('word').value, steps: true }); $('info').textContent = `${Math.round((t.width - 1) * t.cellSize / 100) / 10} x ${Math.round((t.height - 1) * t.cellSize / 100) / 10} km\nHighest point ${t.maxHeight.toFixed(0)} m${t.stretch > 1.3 ? '\nHeights drawn ' + exag().toFixed(1) + ' times taller' : ''}\n${t.rivers.length} rivers\n${((performance.now() - a) / 1000).toFixed(1)} s`; if (!gl) { $('info').textContent += '\nNo WebGL2: 3D view off'; if ($('view').value === '3d') $('view').value = 'relief'; } go(t.steps.length); $('play').disabled = $('at').disabled = false; } catch (e) { $('info').textContent = e.message; } $('go').disabled = false; }, 30); }
 const save = (d, n, ty) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([d], { type: ty })); a.download = `${t.type}_${t.seed}${n}`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
 // Generate makes a new map every time; typing a seed, or ticking the box, repeats that one
 $('go').onclick = () => { if (!$('keep').checked) $('seed').value = 1 + Math.floor(Math.random() * 999999); make(); }; $('seed').oninput = () => { $('keep').checked = true; }; $('seed').onkeydown = e => { if (e.key === 'Enter') make(); }; $('view').onchange = show; $('ex').oninput = draw; $('type').onchange = () => { $('wl').hidden = $('type').value !== 'word'; }; $('type').onchange();
-$('d1').onclick = () => save(T.heightmapPNG(t), '_heightmap16.png', 'image/png'); $('d2').onclick = () => save(T.imagePNG(T.render(t, { style: 'sheet', scale: 2 })), '_sheet.png', 'image/png'); $('d3').onclick = () => save(T.glb(t), '.glb', 'model/gltf-binary'); $('d4').onclick = () => save(JSON.stringify(t.rivers), '_rivers.json', 'application/json'); $('d5').onclick = () => save(T.raw16(t, 1025), '_1025.raw', 'application/octet-stream');
+$('d1').onclick = () => save(T.heightmapPNG(t), '_heightmap16.png', 'image/png'); $('d6').onclick = () => save(T.waterPNG(t), '_water.png', 'image/png'); $('play').onclick = play; $('at').oninput = () => { stop(); go(+$('at').value); }; $('d2').onclick = () => save(T.imagePNG(T.render(t, { style: 'sheet', scale: 2 })), '_sheet.png', 'image/png'); $('d3').onclick = () => save(T.glb(t), '.glb', 'model/gltf-binary'); $('d4').onclick = () => save(JSON.stringify(t.rivers), '_rivers.json', 'application/json'); $('d5').onclick = () => save(T.raw16(t, 1025), '_1025.raw', 'application/octet-stream');
 const turn = (dx, dy) => { yaw -= dx * .006; pitch = Math.max(-.12, Math.min(1.55, pitch + dy * .005)); }, zoom = k => { dist = Math.max(.02, Math.min(3, dist * k)); }, perPixel = () => (t.width - 1) * t.cellSize * dist * .9 / cv.clientHeight, slide = (dx, dy) => pan(-dx * perPixel(), -dy * perPixel() / Math.max(.35, Math.sin(pitch)));
 const P = new Map(); cv.oncontextmenu = e => e.preventDefault(); cv.onpointerdown = e => { cv.focus(); P.set(e.pointerId, [e.clientX, e.clientY]); cv.setPointerCapture(e.pointerId); }; cv.onpointerup = cv.onpointercancel = e => P.delete(e.pointerId);
 cv.onpointermove = e => { const o = P.get(e.pointerId); if (!o || !t) return; const dx = e.clientX - o[0], dy = e.clientY - o[1]; if (P.size === 2) { const q = [...P.entries()].find(v => v[0] !== e.pointerId)[1]; zoom(Math.hypot(o[0] - q[0], o[1] - q[1]) / Math.max(1, Math.hypot(e.clientX - q[0], e.clientY - q[1]))); slide(dx / 2, dy / 2); } else if (e.shiftKey || e.buttons & 6) slide(dx, dy); else turn(dx, dy); P.set(e.pointerId, [e.clientX, e.clientY]); draw(); };

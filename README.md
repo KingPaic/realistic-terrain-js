@@ -16,11 +16,15 @@ The 3D viewer, with a canyon and with fjords:
 
 ![Fjords in the 3D viewer](examples/viewer_fjords.jpg)
 
+The bar under the map replays its making; here the canyon walls are still retreating:
+
+![The steps bar](examples/viewer_steps.jpg)
+
 ![Mountains: relief and heightmap](examples/mountains_sheet.png)
 
 ## Try it
 
-Open `index.html` in a browser for a 3D view with download buttons, or use the command:
+Open `index.html` in a browser for a 3D view with download buttons and a bar that replays how the map took shape, step by step, or use the command:
 
 ```
 node bin/terrain.js --type mountains --seed 8 --size L --out out/alps
@@ -29,7 +33,8 @@ node bin/terrain.js --type mountains --seed 8 --size L --out out/alps
 | File | What it is |
 |---|---|
 | `_heightmap16.png` | 16-bit heightmap, black = sea, white = highest point |
-| `_rivers.png` | where the rivers run |
+| `_water.png` | water map, same pixels as the heightmap: 0 = land, 128 = sea, lakes and wide rivers, 255 = river courses |
+| `_rivers.png` | picture of where the rivers run |
 | `_relief.png`, `_sheet.png` | shaded pictures, like the ones on this page |
 | `.glb` | 3D model in metres (Blender, Unity, Unreal, three.js) |
 | `.json` | heights in metres, and each river as a list of points with its drainage area |
@@ -53,6 +58,7 @@ const t = generateTerrain({ type: 'mountains', seed: 8, size: 'M' });
 // t.heights: Float32Array of metres, t.width x t.height, sea <= 0
 // t.rivers:  [{ order, points: [[x, y, upstreamKm2, metres], ...] }]
 // t.flow:    km2 of land draining through each cell
+// with steps: true, t.steps: [{ label, width, height, cellSize, heights }, ...], how the map took shape
 ```
 
 ## How it works
@@ -65,7 +71,7 @@ At its heart is one equation: land rises at speed $U$, and rivers cut it faster 
 
 [MATH.md](MATH.md) explains it in full: how it is solved, the landslides, glaciers, canyon layers and meanders, and what is still off.
 
-The animations at the top show real stages of the generator: the continent is its actual erosion steps, while in the canyon the frames between one stage and the next are blended.
+The animations at the top, and the bar in the viewer, show real stages of the generator: every erosion step is an actual one, while the frames between one later stage and the next (canyon walls, ice, sea, beaches) are blended.
 
 1. A plan says where the land, the ranges and the lowlands are.
 2. The land rises while rivers cut it. Erosion follows the stream power law (area^0.45 x slope), solved implicitly from the mouth upwards.

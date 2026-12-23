@@ -11,7 +11,7 @@ Plain JavaScript; needs only Node 18 or later. Run from this skill's folder:
 node bin/terrain.js --type mountains --seed 8 --size M --out <folder>/<name>
 ```
 
-It writes, next to each other: `_heightmap16.png` (16-bit, 0 = sea, white = top), `_relief.png` (coloured, shaded), `_rivers.png`, `_sheet.png` (relief above heightmap), `.glb` (3D model, metres, Y up) and `.json` (heights in metres, rivers).
+It writes, next to each other: `_heightmap16.png` (16-bit, 0 = sea, white = top), `_water.png` (0 = land, 128 = sea and wide water, 255 = rivers), `_relief.png` (coloured, shaded), `_rivers.png`, `_sheet.png` (relief above heightmap), `.glb` (3D model, metres, Y up) and `.json` (heights in metres, rivers).
 
 - **Types:** `mountains`, `hills`, `coast` (a stretch of mainland shore), `continent` (a whole landmass), `pangea`, `islands`, `fjords`, `canyon`, `atoll`, `amazon`, `word` (add `--word TERRA`: one island per letter, A to Z).
 - **Sizes:** S 5 km, M 10 km, L 15 km wide, 25 m per cell. Also `--size 100km` (110 m cells) and `--size 1000km` (1 km cells; mountains, continent, pangea, islands, word only), 10 to 40 s each; their pictures draw heights taller than real, the files keep true metres. Or `--width 512 --height 512 --cell 10`; keep such maps between 3 and 20 km wide.

@@ -61,6 +61,8 @@
     for (let j = 0; j < N; j++) { const i = ord[j]; acc[i] = 1; if (dir[i] === -1 && (base[i] || i % w === 0 || i % w === w - 1 || i < w || i >= N - w)) continue; let b = 0, r = -1; const e = G.ex; for (let d = 0; d < 8; d++) { const m = i + DY[d] * w + DX[d], q = e ? e[i * 8 + d] : 1 / DD[d], s = (f[i] - f[m]) * q; if (s > b) { b = s; r = m; if (e) G.lun[i] = 1 / q; } } dir[i] = r; }
     for (let j = N - 1; j >= 0; j--) { const i = ord[j], r = dir[i]; if (r >= 0) acc[r] += acc[i]; }
   }
+  // Registratore facoltativo delle fasi (creaRilievo.registra): riceve il nome della fase e la griglia, non cambia mai la mappa
+  let film = null;
   // Un passo: sollevamento + scavo dei fiumi (E = K A^0,45 S), risolto dalla foce verso monte. A0: area del versante, sotto la quale non c'e' un torrente.
   function erodi(G, dt, U, K, A0, soglia) {
     acqua(G); const { w, dx, N, z, f, dir, acc, ord, base } = G, a1 = dx * dx;
@@ -71,6 +73,7 @@
       const d = Math.abs(r - i), F = k * Math.pow(A + A0, 0.45) * dt / (dx * (G.ex ? G.lun[i] : d === 1 || d === w ? 1 : R2));
       const v = (z[i] + dt * U[i] + F * z[r]) / (1 + F); z[i] = v > z[r] ? v : z[r] + 0.002;
     }
+    if (film) film('erosion', G);
   }
   // Frane: nessun versante sale piu' di s (tangente) dai vicini. s puo' variare da cella a cella
   function frane(G, s, giri) {
@@ -251,7 +254,7 @@
     creaRilievo.ultimo = info; return meglio;
   }
   function unTentativo(seed, tipo, W, H, cella, opz) {
-    opz = opz || {};
+    opz = opz || {}; if (film) film('restart');
     seed = seed | 0; if (!TIPI.includes(tipo)) tipo = 'continente'; cella = cella || 25;
     const LX = (W - 1) * cella, LY = (H - 1) * cella, P = pianta(seed, tipo, LX, LY, opz), { r, tg } = P;
     const livello = m => { const w = Math.max(8, Math.round((W - 1) / m) + 1), h = Math.max(8, Math.round((H - 1) / m) + 1); return [w, h, LX / (w - 1)]; };
@@ -449,14 +452,17 @@
     const src = Uint8Array.from(T, v => v < 1e8 ? 1 : 0), d0 = distanza(src, w, h, cella); dF.set(d0);
     const tx = (r() - 0.5) * 0.16, ty = (r() - 0.5) * 0.16;
     for (let i = 0; i < N; i++) { const [x, y] = met(i), n = nA(x / 5200 + 5, y / 5200, 3), gr = nB(x / 1900, y / 1900 + 4, 4); let v = 0.76 + tx * x / LX * 2 + ty * y / LY * 2 + 0.13 * n; v += 0.04 * smooth(0.02, 0.14, gr) + 0.07 * smooth(0.36, 0.44, gr) + 0.03 * nK(x / 700, y / 700, 3); P0[i] = Hp * v; G.base[i] = src[i]; G.z[i] = src[i] ? 0 : P0[i] - Hp * 0.34 * Math.exp(-dF[i] / 1500) + 5 * nK(x / 160, y / 160, 2); }
+    if (film) film('plateau', G, P0);
     irregolare(G, seed + 3, 0.95); const U = new Float32Array(N), K = new Float32Array(N); for (let i = 0; i < N; i++) { const [x, y] = met(i); K[i] = 0.02 * Math.exp(0.9 * nK(x / 2100 + 7, y / 2100, 3)); }
     for (let s = 0; s < 9; s++) erodi(G, 1.1, U, K, 0, 0); acqua(G);
+    if (film) film('route', G, G.z.map((v, i) => src[i] ? T[i] : v + 8));
     // altopiano appena inciso
     for (let i = 0; i < N; i++) P0[i] = Math.min(P0[i], G.base[i] ? 1e9 : lerp(P0[i], G.z[i], 0.16));
     const Z = new Float32Array(N), canale = new Uint8Array(N), { ord, dir, acc } = G, a1 = cella * cella;
     for (let j = 0; j < N; j++) { const i = ord[j], q = dir[i]; if (src[i]) { Z[i] = T[i]; canale[i] = 1; continue; } Z[i] = P0[i]; if (q < 0 || !canale[q]) continue; const A = acc[i] * a1; if (A < 3e4) continue; const [x, y] = met(i), forza = Math.exp(1.5 * nK(x / 3000, y / 3000 + 9, 2)), S = Math.min(1.1, 62 * forza * Math.pow(A, -0.45)), v = Z[q] + S * cella * G.lun[i]; if (v < P0[i] - 4) { Z[i] = v; canale[i] = 1; } }
     // fondo piatto del fiume grande
     for (const [p, l] of corsi) for (let k = 0; k < p.length; k++) { const X = Math.round((p[k][0] + LX / 2) / cella), Y = Math.round((p[k][1] + LY / 2) / cella), i0 = cel(p[k][0], p[k][1]); if (i0 < 0) continue; const R = Math.ceil(l * 1.5 / cella), m = l * (1 + 0.35 * nB(k / 60, l, 2)); for (let y = Math.max(0, Y - R); y <= Math.min(h - 1, Y + R); y++) for (let x = Math.max(0, X - R); x <= Math.min(w - 1, X + R); x++) { const d = Math.hypot(x - X, y - Y) * cella, i = y * w + x; if (d <= m) Z[i] = Math.min(Z[i], T[i0] + d * 0.05); } }
+    if (film) film('channels', G, Z, canale);
     // strati
     const passo = 0.5, nT = 1500, pend = new Float32Array(nT); let q = 0; while (q < nT) for (const [s, g] of [[22 + r() * 40, 0.42 + r() * 0.15], [26 + r() * 45, 1.5 + r() * 0.5], [r() < 0.55 ? 4 + r() * 9 : 0, 0.09]]) for (let a = 0; a < s && q < nT; a += passo) pend[q++] = g;
     const sali = d => { const t = new Float32Array(nT); for (let j = 0; j < nT; j++) { let a = j, m = d; while (a < nT && m > 0) { const c = passo / pend[a]; if (c > m) break; m -= c; a++; } t[j] = a * passo + (a < nT ? m * pend[a] : 0); } return t; }, s1 = sali(cella), s2 = sali(cella * R2);
@@ -483,14 +489,14 @@
     }
     for (let i = 0; i < N; i++) { const x = i % w, y = (i / w) | 0; if (!x || !y || x === w - 1 || y === h - 1) G.z[i] = isolati ? 0 : G.z[i] * 0.5; }
     irregolare(G, seed + 4, 0.9); for (let k = 0; k < 46; k++) { erodi(G, 22, U, K, 4.2e4, 0); frane(G, isolati ? 0.4 : 0.5, 1); liscia(G, 0.27, 1); }
-    const v = Float32Array.from(G.z).sort(), k = Hp / Math.max(1, v[(N * 0.998) | 0]); for (let i = 0; i < N; i++) G.z[i] *= k;
+    const v = Float32Array.from(G.z).sort(), k = Hp / Math.max(1, v[(N * 0.998) | 0]); for (let i = 0; i < N; i++) G.z[i] *= k; if (film) film('scaled', G);
     // fondovalle larghi in proporzione alla portata
     acqua(G); const cc = []; for (let i = 0; i < N; i++) { const A = G.acc[i] * dx * dx / 1e6; if (T[i] || A > 0.5) cc.push({ i, z: G.z[i] + 0.3, r: T[i] ? 150 + 170 * nB((i % w) / 45, ((i / w) | 0) / 45 + 7, 2) : Math.min(150, 32 * Math.pow(A, 0.5)), t: 0.03, p: 1 }); } scava(G, cc);
-    liscia(G, 0.6, 2);
+    liscia(G, 0.6, 2); if (film) film('floors', G);
     // la pianura dei fiumi sale piano e copre i piedi dei colli
     const piano = isolati ? Hp * (0.02 + 0.03 * r()) : Hp * 0.03, gx = (r() - 0.5) * 0.002, gy = (r() - 0.5) * 0.002, m = isolati ? 7 : 5;
     for (let i = 0; i < N; i++) { const [x, y] = met(i), p = piano + gx * x + gy * y + 1.5 * nA(x / 900, y / 900, 3), d = G.z[i] - p; G.z[i] = p + (d > m * 12 ? d : m * Math.log1p(Math.exp(d / m))); }
-    const lo = isolati ? Math.max(0, piano - 14) : 0; for (let i = 0; i < N; i++) G.z[i] -= lo;
+    const lo = isolati ? Math.max(0, piano - 14) : 0; for (let i = 0; i < N; i++) G.z[i] -= lo; if (film) film('plain', G);
     G = passaA(G, w0, h0, cella); for (let i = 0; i < G.N; i++) { const x = (i % w0) * cella, y = ((i / w0) | 0) * cella, q = G.z[i]; G.z[i] = q + 4.5 * nK(x / 210, y / 210, 4) * smooth(25, 90, q); } return ritaglia(G, W, H);
   }
   // come ritaglia, ma con il mare: z <= 0 diventa un fondale liscio
@@ -515,10 +521,11 @@
   // paesaggio scavato dai fiumi su celle doppie, poi allagato fino a lasciare la quota di terra voluta
   function allagato(G, seed, U, K, o) {
     const N = G.N, dx = G.dx; irregolare(G, seed + 4, 0.9); for (let k = 0; k < o.passi; k++) { erodi(G, 22, U, K, o.A0, 0); frane(G, o.taglio, 1); liscia(G, o.creep, 1); }
-    const v = Float32Array.from(G.z).sort(), k0 = 1 / Math.max(1, v[(N * 0.998) | 0]); for (let i = 0; i < N; i++) G.z[i] *= k0 * o.alto;
+    const v = Float32Array.from(G.z).sort(), k0 = 1 / Math.max(1, v[(N * 0.998) | 0]); for (let i = 0; i < N; i++) G.z[i] *= k0 * o.alto; if (film) film('scaled', G);
     const cx = []; for (let y = (G.h * 0.115) | 0; y < G.h * 0.885; y++) for (let x = (G.w * 0.115) | 0; x < G.w * 0.885; x++) cx.push(G.z[y * G.w + x]); cx.sort((a, b) => a - b); const q = cx[Math.floor((1 - o.terra) * (cx.length - 1))];
     for (let i = 0; i < N; i++) G.z[i] -= q;
     if (o.pieno) { let mx = 1; for (let i = 0; i < N; i++) if (G.z[i] > mx) mx = G.z[i]; for (let i = 0; i < N; i++) if (G.z[i] > 0) G.z[i] = mx * Math.pow(G.z[i] / mx, o.pieno); }
+    if (film) film('sea', G);
     if (o.valle) { G.base.fill(0); acqua(G); const cc = []; for (let i = 0; i < N; i++) { const A = G.acc[i] * dx * dx / 1e6; if (A > 0.5 && G.z[i] > 0) cc.push({ i, z: G.z[i] + 0.3, r: Math.min(330, o.valle * Math.pow(A, 0.5)), t: 0.03, p: 1 }); } scava(G, cc); }
   }
   // costa: un pezzo di terraferma che continua oltre la mappa, con i monti all'interno e il mare che ha risalito le valli
@@ -534,6 +541,7 @@
     }
     allagato(G, seed, U, K, { passi: 42, A0: 3e4, taglio: 0.6, creep: 0.16, alto: 620 + 260 * r(), terra, valle: 38, pieno: 0.88 }); liscia(G, 0.4, 1);
     spiagge(G, roccia ? 120 : 260 + 220 * r(), roccia ? 2 : 8, nA); const m = 4; for (let i = 0; i < N; i++) if (G.z[i] > 0) { const d = G.z[i] - 3; G.z[i] = Math.max(1.2, 0.6 + (d > 60 ? d : m * Math.log1p(Math.exp(d / m)))); }
+    if (film) film('beach', G);
     return rifinisci(G, w0, h0, W, H, cella, nK, nA, 40, 25, roccia ? 26 : 10);
   }
   // dalla griglia larga a quella fine: riva frastagliata, piccole forme, pulizia
@@ -563,12 +571,12 @@
     const T = Uint8Array.from(G.base);
     for (let i = 0; i < N; i++) { const [x, y] = met(i), X = i % w, Y = (i / w) | 0; if (!X || !Y || X === w - 1 || Y === h - 1) G.base[i] = 1; U[i] = (0.6 + 0.45 * nA(x / 3000, y / 3000, 2)) * 0.5; K[i] = 0.02 * Math.exp(0.8 * nK(x / 1500, y / 1500, 3)); G.z[i] = G.base[i] ? 0 : 60 + 50 * nB(x / 1800, y / 1800, 4); }
     irregolare(G, seed + 4, 0.9); for (let k = 0; k < 40; k++) { erodi(G, 22, U, K, 4e4, 0); frane(G, 1.0, 1); liscia(G, 0.12, 1); }
-    const v = Float32Array.from(G.z).sort(), k0 = (alto ? 900 : 760 + 150 * r()) / Math.max(1, v[(N * 0.998) | 0]); for (let i = 0; i < N; i++) G.z[i] *= k0;
+    const v = Float32Array.from(G.z).sort(), k0 = (alto ? 900 : 760 + 150 * r()) / Math.max(1, v[(N * 0.998) | 0]); for (let i = 0; i < N; i++) G.z[i] *= k0; if (film) film('scaled', G);
     if (alto) { for (let i = 0; i < N; i++) { const [x, y] = met(i), t = 470 + 230 * nA(x / 3300 + 7, y / 3300, 3) + 90 * nB(x / 1100, y / 1100 + 7, 3), d = (G.z[i] * 1.5 + 90 - t) / 70; if (!G.base[i]) G.z[i] = Math.max(2, t - 70 * Math.log1p(Math.exp(-Math.min(40, d))) + (d > 0 ? 0.22 * (G.z[i] * 1.5 + 90 - t) : 0)); } liscia(G, 0.6, 5); }
     acqua(G);
     // conca del ghiacciaio: larga secondo il ghiaccio raccolto, fondo quasi piatto, testate a circo
     const cc = []; for (let i = 0; i < N; i++) { const A = T[i] ? 3e7 : G.acc[i] * dx * dx, X = i % w, Y = (i / w) | 0; if (T[i] || A > (alto ? 1.2e6 : 3.2e5) && !G.base[i]) { const q = Math.pow(Math.min(A, 3e7) / 1e6, 0.33), l = Math.min(largo, (alto ? 130 : 205) * q) * (1 + 0.3 * nA(X / 26, Y / 26, 2)); const nasce = alto && !T[i] ? smooth(1.2e6, 5e6, A) : 1; cc.push({ i, z: G.z[i] - (alto && !T[i] ? 75 * nasce : 50 * Math.min(2.2, q)), r: l * 1.75, w: l, t: alto && !T[i] ? 24 + 40 * nasce : 62 + 18 * q, p: 2 }); } } scava(G, cc);
-    frane(G, 1.25, 1); if (alto) liscia(G, 0.6, 3); else liscia(G, 0.35, 1); const cx = []; for (let y = (h * 0.115) | 0; y < h * 0.885; y++) for (let x = (w * 0.115) | 0; x < w * 0.885; x++) cx.push(G.z[y * w + x]); cx.sort((a, b) => a - b); const mare = cx[Math.floor((1 - terra) * (cx.length - 1))]; for (let i = 0; i < N; i++) G.z[i] -= mare;
+    frane(G, 1.25, 1); if (alto) liscia(G, 0.6, 3); else liscia(G, 0.35, 1); if (film) film('ice', G); const cx = []; for (let y = (h * 0.115) | 0; y < h * 0.885; y++) for (let x = (w * 0.115) | 0; x < w * 0.885; x++) cx.push(G.z[y * w + x]); cx.sort((a, b) => a - b); const mare = cx[Math.floor((1 - terra) * (cx.length - 1))]; for (let i = 0; i < N; i++) G.z[i] -= mare; if (film) film('sea', G);
     return rifinisci(G, w0, h0, W, H, cella, nK, nA, 6, 25, 14);
   }
   const scritta = (seed, W, H, cella, parola, opz) => creaRilievo(seed, 'isole', W, H, cella, Object.assign({}, opz, { parola }));
@@ -585,6 +593,7 @@
     for (const s of S) { const p = []; let c = s, o = 1; while (c >= 0) { p.push([c % W, (c / W) | 0, +area[c].toFixed(3), +Math.max(0, z[c]).toFixed(1)]); if (!canale[c] || fatto[c]) break; o = Math.max(o, ordine[c]); fatto[c] = 1; c = dir[c]; } if (p.length > 3) out.push({ ordine: o, punti: p }); }
     return { fiumi: out, area };
   }
+  creaRilievo.registra = f => { film = f; };
   creaRilievo.fiumi = fiumi;
   creaRilievo.prova = { scritta, catena: catenaMontuosa, amazzonia, canyon: altopiano, colline, costa, arcipelago, fiordi: fiordoVero };
   creaRilievo.TIPI = TIPI; creaRilievo.TAGLIE = { S: [201, 133], M: [401, 265], L: [601, 397] };
