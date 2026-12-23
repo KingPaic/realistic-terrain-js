@@ -13,7 +13,7 @@ Height $z$ changes because land rises and rivers cut it:
 | Symbol | Meaning |
 |---|---|
 | $U$ | uplift: strong along the mountain ranges, weak elsewhere |
-| $K$ | how easily the rock erodes, $0.02\,e^{0.55\,\text{noise}}$: hard and soft areas |
+| $K$ | how easily the rock erodes, $0.02 \cdot e^{0.55 \cdot \text{noise}}$: hard and soft areas |
 | $A$ | upstream area, the land draining through the point (m²) |
 | $A_0$ | hillslope area, about 0.011 km² (0.022 for fjords): below it there is no real stream |
 | $S$ | slope towards the next point downstream |
@@ -32,7 +32,7 @@ Every step needs $A$ and a downstream neighbour $r(i)$ for each point $i$.
 
 1. **Priority-Flood** (Barnes 2014) visits the points from the sea upwards with a priority queue and fills the hollows, so every point has a way out.
 2. $r(i)$ is the steepest of the 8 neighbours on the filled surface.
-3. Walking the same order backwards adds up the area: $A_{r(i)} \mathrel{+}= A_i$.
+3. Walking the same order backwards adds up the area: $A_{r(i)} \leftarrow A_{r(i)} + A_i$.
 
 The cost is $O(N \log N)$ for the queue and $O(N)$ for the rest.
 
@@ -67,7 +67,7 @@ with $s_c$ from 0.56 (29°) on continents to 1.05 (46°) in fjords. Two sweeps o
 
 ## 7. What each type adds
 
-**Valley floors.** Large rivers carve a nearly flat strip whose half width in metres grows with the area in km²: $w = 82\,A^{0.42}$, up to 330 m (narrower on islands).
+**Valley floors.** Large rivers carve a nearly flat strip whose half width in metres grows with the area in km²: $w = 82 \cdot A^{0.42}$, up to 330 m (narrower on islands).
 
 **Fjords.** Where more than 0.7 km² drains, a glacier replaces the river. With $q = A^{0.3}$ (km²), the valley cannot rise above a parabola, which gives the U shape:
 
@@ -75,7 +75,7 @@ with $s_c$ from 0.56 (29°) on continents to 1.05 (46°) in fjords. Two sweeps o
 z(d) = z_c - 38\,q + 170\,q^{0.8}\,\frac{d^2}{w^2}, \qquad w \approx 210\,q
 ```
 
-A second formula, $z' = 330\,(1 - e^{-z/300})$, flattens the peaks. It never changes which of two points is higher, so water keeps its course.
+A second formula, $z' = 330 (1 - e^{-z/300})$, flattens the peaks. It never changes which of two points is higher, so water keeps its course.
 
 **Canyons.** The rock is a stack of layers: hard ones climb at 1.28 (52°), soft ones at 0.30 to 0.42 (17 to 23°), with a flat step now and then. From each low point the wall climbs layer by layer, which makes cliffs and benches at the same height on both sides.
 
