@@ -4,7 +4,17 @@ Mountains, valleys and rivers that look real, because water carves them. Plain J
 
 **[Open the 3D viewer](https://kingpaic.github.io/realistic-terrain-js/)** · **[Compare with real places](https://kingpaic.github.io/realistic-terrain-js/comparison.html)** · **[Read the maths](MATH.md)**
 
-![The 3D viewer](examples/viewer.jpg)
+![A canyon being generated, step by step](examples/how_canyon.gif)
+
+![A 1000 km continent being generated, step by step](examples/how_continent_1000km.gif)
+
+## Pictures
+
+The 3D viewer, with a canyon and with fjords:
+
+![A canyon in the 3D viewer](examples/viewer.jpg)
+
+![Fjords in the 3D viewer](examples/viewer_fjords.jpg)
 
 ![Mountains: relief and heightmap](examples/mountains_sheet.png)
 
@@ -25,7 +35,7 @@ node bin/terrain.js --type mountains --seed 8 --size L --out out/alps
 | `.json` | heights in metres, and each river as a list of points with its drainage area |
 | `_1025.raw` | with `--only raw`: heightmap for a Unity Terrain |
 
-Types: `mountains`, `continent`, `pangea`, `islands`, `fjords`, `canyon`, `atoll`, `amazon`, and `word`, which turns each letter into an island:
+Types: `mountains`, `hills`, `coast`, `continent`, `pangea`, `islands`, `fjords`, `canyon`, `atoll`, `amazon`, and `word`, which turns each letter into an island:
 
 ![A word made of islands](examples/word_sheet.png)
 
@@ -55,14 +65,38 @@ At its heart is one equation: land rises at speed $U$, and rivers cut it faster 
 
 [MATH.md](MATH.md) explains it in full: how it is solved, the landslides, glaciers, canyon layers and meanders, and what is still off.
 
+The animations at the top show real stages of the generator: the continent is its actual erosion steps, while in the canyon the frames between one stage and the next are blended.
+
 1. A plan says where the land, the ranges and the lowlands are.
-2. The land rises while rivers cut it. Erosion follows the stream power law (area^0.45 x slope), solved implicitly from the mouth upwards, on a coarse grid first and then on finer ones.
+2. The land rises while rivers cut it. Erosion follows the stream power law (area^0.45 x slope), solved implicitly from the mouth upwards.
 3. The nodes of the grid are shifted at random, so ridges and rivers do not line up with it.
-4. Slopes that are too steep slide; each type then adds its own shaping: U-shaped glacial valleys, rock layers for canyons, meanders and oxbow lakes.
+4. Slopes that are too steep slide; each type then adds its own shaping: U-shaped glacial valleys, a plateau cut from below through rock layers for canyons, valleys drowned by the sea and beaches for coasts, plains that bury the feet of hills, volcanoes with craters among the islands.
 
-The measures used for tuning (slopes, spectrum, stream density, valley shape) came from real elevation data. `comparison.html` shows some of those places next to generated maps:
+The measures used for tuning (slopes, spectrum, stream density, valley shape) came from real elevation data. `comparison.html` shows some of those places next to generated maps. A generated map is not a copy of the place: it is an invented one of the same kind. Heights above, shaded relief below; in each pair the real place is on the left.
 
-![Grand Canyon next to a generated canyon](examples/comparison.jpg)
+The page looks like this:
+
+![The comparison page](examples/comparison.jpg)
+
+Canyonlands (Utah) and a generated `canyon`; Euganean Hills (Italy) and generated `hills`:
+
+![Canyonlands and Euganean Hills next to generated maps](examples/comparison_inland.png)
+
+Cinque Terre (Italy) and a generated `coast`; Lofoten (Norway) and generated `fjords`:
+
+![Cinque Terre and Lofoten next to generated maps](examples/comparison_coast.png)
+
+How many measures fall inside the range of the real places of that type (typical value of 9 seeds, `M` maps):
+
+| Type | Inside the real range |
+|---|---|
+| `coast` | 14 of 15 |
+| `fjords` | 12 of 15 |
+| `islands` | 11 of 15 |
+| `hills` | 11 of 13 |
+| `canyon` | 10 of 13 |
+
+The real places are few for each type (2 to 5), so the ranges are narrow and only indicative.
 
 `index.html` is one self-contained file, built from `src/` with `node build.js`: run it again after changing the code.
 
@@ -71,7 +105,9 @@ The measures used for tuning (slopes, spectrum, stream density, valley shape) ca
 - Tuned on real data for maps 5 to 15 km wide with peaks up to 650 m. The 100 km and 1000 km sizes reuse the same erosion with more ranges and higher peaks; they were judged by eye, not measured against real data.
 - On those sizes pictures and the 3D view draw the heights taller than they are, or the ranges would look flat. The files keep the true metres.
 - The sea floor is a plain smooth ramp.
-- An L map takes about 3 to 10 s, the big sizes 10 to 20 s.
+- With `--plains`, and for islands and fjords at 100 km and above, an older and less realistic model is used. `hills` and `coast` ignore `--plains` and exist only up to `L`.
+- Rivers are still too steep at the top and too flat at the bottom.
+- An `L` map takes about 3 to 10 s, the big sizes 10 to 40 s.
 
 ## Use it as a Claude skill
 

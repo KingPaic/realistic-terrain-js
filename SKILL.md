@@ -1,6 +1,6 @@
 ---
 name: realistic-terrain
-description: Generates realistic mountains, islands, fjords, canyons, atolls, meandering river plains, or a word made of islands, with heights and river courses, using simulated erosion. Use when the user wants a heightmap, a terrain or mountain 3D model (GLB), a relief picture, river paths, or terrain for Unity, Unreal, Blender or a web page.
+description: Generates realistic mountains, hills, coasts, islands, fjords, canyons, atolls, meandering river plains, or a word made of islands, with heights and river courses, using simulated erosion. Use when the user wants a heightmap, a terrain or mountain 3D model (GLB), a relief picture, river paths, or terrain for Unity, Unreal, Blender or a web page.
 ---
 
 # Realistic terrain
@@ -13,9 +13,9 @@ node bin/terrain.js --type mountains --seed 8 --size M --out <folder>/<name>
 
 It writes, next to each other: `_heightmap16.png` (16-bit, 0 = sea, white = top), `_relief.png` (coloured, shaded), `_rivers.png`, `_sheet.png` (relief above heightmap), `.glb` (3D model, metres, Y up) and `.json` (heights in metres, rivers).
 
-- **Types:** `mountains`, `continent`, `pangea`, `islands`, `fjords`, `canyon`, `atoll`, `amazon`, `word` (add `--word TERRA`: one island per letter, A to Z).
-- **Sizes:** S 5 km, M 10 km, L 15 km wide, 25 m per cell. Also `--size 100km` (110 m cells) and `--size 1000km` (1 km cells; mountains, continent, pangea, islands, word only), 10 to 20 s each; their pictures draw heights taller than real, the files keep true metres. Or `--width 512 --height 512 --cell 10`; keep such maps between 3 and 20 km wide.
-- **Fewer files:** `--only heightmap,relief`. Also `--step 2` for a lighter model, `--scale 3` for bigger pictures, `--plains` for flat building sites.
+- **Types:** `mountains`, `hills`, `coast` (a stretch of mainland shore), `continent` (a whole landmass), `pangea`, `islands`, `fjords`, `canyon`, `atoll`, `amazon`, `word` (add `--word TERRA`: one island per letter, A to Z).
+- **Sizes:** S 5 km, M 10 km, L 15 km wide, 25 m per cell. Also `--size 100km` (110 m cells) and `--size 1000km` (1 km cells; mountains, continent, pangea, islands, word only), 10 to 40 s each; their pictures draw heights taller than real, the files keep true metres. Or `--width 512 --height 512 --cell 10`; keep such maps between 3 and 20 km wide.
+- **Fewer files:** `--only heightmap,relief`. Also `--step 2` for a lighter model, `--scale 3` for bigger pictures, `--plains` for flat building sites (not for `hills` and `coast`; canyon, islands and fjords then use an older, less realistic model).
 - **Unity:** `--only raw --raw 1025` writes a square 16-bit little-endian RAW. Import it with Terrain Settings > Import Raw, and set the terrain width, length and height to `widthMetres`, `lengthMetres` and `maxHeight` from the JSON.
 - `node bin/terrain.js --help` lists everything.
 
