@@ -1,0 +1,11 @@
+{
+  "name": "realistic-terrain-js",
+  "version": "0.1.0",
+  "description": "Realistic mountains, valleys and rivers from simulated erosion: heightmaps, river paths, pictures and 3D models. No dependencies.",
+  "main": "src/index.js",
+  "bin": { "realistic-terrain": "bin/terrain.js" },
+  "scripts": { "test": "node test.js" },
+  "engines": { "node": ">=18" },
+  "keywords": ["terrain", "heightmap", "erosion", "mountains", "rivers", "procedural", "glb"],
+  "license": "MIT"
+}
