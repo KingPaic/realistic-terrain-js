@@ -58,11 +58,24 @@ Before water can carve anything, it needs to know where to go:
 
 ## 🧊 2. The land is refined
 
+| | |
+|---|---|
+| ![Red desert ground with green only along the river](examples/new_canyon.jpg) | ![A beach in a bay, with a stream reaching the sea](examples/new_beach.jpg) |
+| 🌵 **Plants follow the climate**: scrub and junipers in a canyon, green only by the water. Going up a mountain: mixed woods, firs and pines, dwarf shrubs, meadow, rock, snow. [Checked with real weather stations and satellite maps](MATH.md#checked-against-real-data) | 🏖️ **Beaches follow the waves**: sand gathers in the sheltered bays |
+
 Steep slopes slide, valleys get their floors, coasts their beaches. High up, glaciers dig bowls and round valleys, frost splits the rock into walls and towers, and scree piles up below. Melt water feeds the streams. Then the ground gets its cover, by height and slope: fields and woods, pasture, scree, bare rock, snow.
 
 ![Glaciers and frost carving the high mountains, then the woods](examples/gen_2_refine.gif)
 
 ![The finished range](examples/new_mountains.jpg)
+
+Every map has its own climate, to look at in the viewer under **Show → Climate**:
+
+| Rain and snow | Temperature |
+|---|---|
+| ![Map of the rain, more on the side facing the wind](examples/climate_view_rain.jpg) | ![Map of the temperature, coldest on the crest](examples/climate_view_temperature.jpg) |
+
+![Firs end, shrubs go on, then meadow, rock and snow](examples/new_belts.jpg)
 
 <details>
 <summary><b>💡 How it works: every landscape, the same physics</b></summary>
@@ -73,7 +86,7 @@ Every type of land uses the same water-carving engine, with a few rules of its o
 |---|---|
 | 🌾 **Valley floors** | rivers carve slightly curved floors that widen as the river grows |
 | 🌿 **Hills** | extra soil smoothing makes broad, rolling slopes; sometimes sediment buries the low ground and a few lone hills poke through |
-| 🏖️ **Coasts** | a full landscape is carved first and flooded later, so bays are drowned valleys; shallow corners fill in and become beaches |
+| 🏖️ **Coasts** | a full landscape is carved first and flooded later, so bays are drowned valleys; then waves cut the headlands into cliffs and carry the sand into the bays, where it stays as beaches |
 | 🏝️ **Islands** | the peaks of a flooded landscape, or young volcanic cones with craters that rain has hardly touched |
 | 🧊 **Fjords** | ice widens the river valleys into deep **U shapes**, with sharp ridges where two glaciers meet; then the sea moves in |
 | 🏜️ **Canyons** | a hard, flat plateau is sliced by one big river; layers of hard and soft rock make matching cliffs and ledges on both sides |
@@ -147,6 +160,14 @@ Drive from town to town, or drop a walker anywhere on the map.
 ## 🔍 Is it realistic?
 
 The measures used for tuning (slopes, spectrum, stream density, valley shape) came from real elevation data. `comparison.html` shows some of those places next to generated maps. A generated map is not a copy of the place: it is an invented one of the same kind. Heights above, shaded relief below; in each pair the real place is on the left.
+
+### Climate: real places and the model
+
+![Rain and temperature of four real places: climate map on the left of each pair, this model on the right](examples/climate_real_vs_model.jpg)
+
+The climate model run on the real relief of four places, next to the CHELSA climate map. Temperature is close (0.4 to 1.1 °C on average). Rain finds the wet and the dry side, but is too low in Norway and the Alps. All the numbers, also against weather stations and satellite: [MATH.md](MATH.md#checked-against-real-data).
+
+### Land forms: real places and generated maps
 
 Canyonlands (Utah) and a generated `canyon`; Euganean Hills (Italy) and generated `hills`:
 

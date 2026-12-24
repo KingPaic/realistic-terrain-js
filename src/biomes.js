@@ -1,0 +1,35 @@
+// Which plants and which soil a place can have: worked out from its climate (climate.js), not chosen by hand. Going up it gets colder and usually wetter,
+// so the belts follow one another by themselves: broad leaves, mixed woods, firs and pines, dwarf pines and shrubs, meadow, stones with a few cushions of
+// plants, bare rock, snow that never melts. The numbers and how they were checked: MATH.md
+(function (root) {
+  'use strict';
+  const node = typeof module !== 'undefined' && module.exports, WEATHER = node ? require('./climate.js') : root.TerrainClimate, clamp = (v, a, b) => v < a ? a : v > b ? b : v, smooth = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
+  // low: height in metres of the lowest ground of the place; wet: land that rivers flood
+  // base: height of the valley floors, where the map is all mountains
+  const EXTRA = { 'Central Alps': { base: 650 }, 'Himalaya, Annapurna and Manaslu': { base: 1500 }, 'Grand Canyon': { low: 700 }, 'Canyonlands': { low: 1150 }, 'Manaus, Amazon': { wet: 1 }, 'Manu, western Amazon': { wet: 1 }, 'Tahiti': { wet: 1 } };
+  // rgb: seen from above; food: what a field gives there, against the best soils (1). Rainforest soils are washed out by the rain: a field is left to rest for ten years or more after two harvests. Young lava is the exception, see ground.js
+  const BIOMES = [['sea', [44, 92, 136], 0], ['ice and snow', [236, 239, 243], 0], ['bare rock', [160, 152, 140], 0], ['mountain grassland', [132, 146, 82], .05], ['conifer forest', [50, 76, 48], .14], ['broadleaf forest', [58, 88, 46], .85], ['Mediterranean woods and scrub', [104, 112, 64], .62],
+    ['dry grassland', [180, 162, 108], .26], ['desert scrub', [150, 132, 96], .01], ['juniper and pine woods', [94, 104, 68], .05], ['rainforest', [44, 88, 38], .05], ['flooded forest', [70, 106, 50], .22], ['cloud forest', [54, 92, 52], .05], ['tropical dry woods', [112, 126, 62], .5], ['riverside green', [88, 112, 58], .6], ['beach', [218, 200, 160], 0], ['mixed forest', [54, 82, 48], .45], ['dwarf pines and shrubs', [92, 104, 62], .03], ['stony ground with a few plants', [146, 142, 104], 0]].map(([name, rgb, food]) => ({ name, rgb, food }));
+  const SEA = 0, ICE = 1, ROCK = 2, ALP = 3, CONIFER = 4, BROAD = 5, MED = 6, STEPPE = 7, DESERT = 8, JUNIPER = 9, RAIN = 10, FLOODED = 11, CLOUD = 12, DRYTROPIC = 13, GREEN = 14, BEACH = 15, MIXED = 16, DWARF = 17, STONY = 18, OF = { ice: ICE, rock: ROCK, stony: STONY, alp: ALP, dwarf: DWARF, conifer: CONIFER, mixed: MIXED, broad: BROAD, med: MED, steppe: STEPPE, desert: DESERT, juniper: JUNIPER, rain: RAIN, cloud: CLOUD, drytropic: DRYTROPIC };
+
+  /** climate(t, place, noise1, noise2) -> { biome, arid: 0 humid to 255 desert, bank: 0 to 255 near a river, metres(h): height in the real place, open: 0 to 255 how well trees can grow,
+   *  snow: mm of water still lying as snow at the start of summer, weather: { temperature, rain, humidity, snowMonths } a value for every cell } */
+  function climate(t, place, n1, n2) {
+    const { width: W, height: H, heights: z, cellSize: C, maxHeight: top, sand } = t, N = W * H, K = { ...(WEATHER.PLACES[place.name] || WEATHER.PLACES['Central Alps']), ...EXTRA[place.name] }, big = (t.stretch || 1) > 1.3 || C > 60, low = K.low || (t.type === 'mountains' && !big && K.base) || 0; let k = K.wet && place.name !== 'Tahiti' || big && !low ? 1 : (place.high * (K.low ? 1 : .85) - low) / Math.max(1, top);
+    // where the walls of the map begin lower than the woods of the place would end, the belts below them are squeezed, so shrubs and meadow still find room between the last trees and the rock
+    const lines = WEATHER.lines(K, 1.2), goal = t.crags && t.crags.from ? Math.min(lines.trees, low + k * t.crags.from * .80) : lines.trees, squeeze = (lines.trees - low) / Math.max(1, goal - low), felt = m => m < goal ? low + (m - low) * squeeze : lines.trees + m - goal;
+    const metres = h => low + h * k, real = new Float32Array(N); for (let i = 0; i < N; i++) real[i] = z[i] > 0 ? low + z[i] * k : low;
+    const w = WEATHER.weather({ width: W, height: H, cell: C * Math.max(1, k), z: real }, K), biome = new Uint8Array(N), arid = new Uint8Array(N), bank = new Uint8Array(N), open = new Uint8Array(N), snow = new Float32Array(N), T_ = new Float32Array(N), R_ = new Uint16Array(N), U_ = new Uint8Array(N), S_ = new Uint8Array(N), y_ = {}, north = K.lat < 0 ? -1 : 1, stretch = t.stretch || 1;
+    // the ground a river waters or floods: near it, and only a little above its water
+    if (C < 200) for (const r of t.rivers || []) for (let i = 0; i < r.points.length; i += 2) { const [x, y, A, h] = r.points[i], wide = K.wet ? clamp(130 * Math.pow(A, .28), 0, 1500) : clamp(26 * Math.pow(A, .33), 20, 320), q = wide / C, Q = Math.ceil(q), rise = K.wet ? 7 : 4.5; if (A < .5) continue; for (let b = -Q; b <= Q; b++) for (let a = -Q; a <= Q; a++) { const X = x + a, Y = y + b; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const d = Math.hypot(a, b) / (q || 1); if (d > 1) continue; const j = Y * W + X, v = 255 * smooth(1, .55, d) * smooth(rise, rise * .5, z[j] - h); if (v > bank[j]) bank[j] = v; } }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x, h = z[i], m = real[i], wet = w.wet[i]; T_[i] = w.temperature(m); R_[i] = Math.min(65535, w.rain[i]); U_[i] = 100 * w.humid(m, wet); if (h <= 0) continue;
+      // slopes that face the sun at noon are warmer and drier, the others colder; steep ground lets the rain run off, hollows collect it
+      const yu = z[y ? i - W : i], yd = z[y < H - 1 ? i + W : i], xl = z[x ? i - 1 : i], xr = z[x < W - 1 ? i + 1 : i], sy = (Math.max(0, yd) - Math.max(0, yu)) / 2 / C * stretch, sx = (Math.max(0, xr) - Math.max(0, xl)) / 2 / C * stretch, sun = clamp(-sy * north, -.8, .8) * Math.min(1, Math.abs(K.lat) / 35), steep = Math.min(1, Math.hypot(sx, sy));
+      const warm = 1.3 * sun + 1.5 * (n2(x / 24, y / 24 + 7) - .5), damp = (1 - .22 * sun - .18 * steep) * (.86 + .28 * n1(x / 40 + 3, y / 40)); w.look(felt(m) - warm / K.lapse * 1000, w.rain[i] * damp, y_);
+      let b = OF[WEATHER.belt(y_, K)]; if (sand && sand[i] > 110) b = BEACH; else if (b === RAIN && bank[i] > 110 && K.wet) b = FLOODED; else if (K.low && bank[i] > 120 && (b === DESERT || b === JUNIPER)) b = GREEN;
+      biome[i] = b; snow[i] = y_.june; S_[i] = 10 * y_.white; arid[i] = 255 * (K.dry ? smooth(1.0, .30, y_.index) : smooth(.95, .35, y_.water) * smooth(1.25, .5, y_.index)) * (1 - .8 * bank[i] / 255); open[i] = 255 * (y_.season < 94 ? 0 : smooth(-.1, 1.0, y_.warm - (K.need || 6.4))); }
+    return { biome, arid, bank, metres, climate: K, open, snow, weather: { temperature: T_, rain: R_, humidity: U_, snowMonths: S_, wind: K.wind, lines: { trees: goal, snow: lines.snow, climate: lines.trees }, scale: k, low, swing: K.swing } };
+  }
+  const api = { climate, BIOMES, KIND: { SEA, ICE, ROCK, ALP, CONIFER, BROAD, MED, STEPPE, DESERT, JUNIPER, RAIN, FLOODED, CLOUD, DRYTROPIC, GREEN, BEACH, MIXED, DWARF, STONY } }; if (node) module.exports = api; root.TerrainBiomes = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);

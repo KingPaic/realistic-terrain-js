@@ -50,7 +50,7 @@ Every type of land uses the same water-carving engine, with a few rules of its o
 |---|---|
 | 🌾 **Valley floors** | rivers carve slightly curved floors that widen as the river grows |
 | 🌿 **Hills** | extra soil smoothing makes broad, rolling slopes; sometimes sediment buries the low ground and a few lone hills poke through |
-| 🏖️ **Coasts** | a full landscape is carved first and flooded later, so bays are drowned valleys; shallow corners fill in and become beaches |
+| 🏖️ **Coasts** | a full landscape is carved first and flooded later, so bays are drowned valleys; then waves cut the headlands into cliffs and carry the sand into the bays, where it stays as beaches |
 | 🏝️ **Islands** | the peaks of a flooded landscape, or young volcanic cones with craters that rain has hardly touched |
 | 🧊 **Fjords** | ice widens the river valleys into deep **U shapes**, with sharp ridges where two glaciers meet; then the sea moves in |
 | 🏜️ **Canyons** | a hard, flat plateau is sliced by one big river; layers of hard and soft rock make matching cliffs and ledges on both sides |
@@ -64,6 +64,10 @@ Every type of land uses the same water-carving engine, with a few rules of its o
 ## 3. Building roads and towns
 
 Turn on **Roads and towns** and the map does not scatter houses at random. It follows basic geography and economics.
+
+### 🌵 First, what grows there
+
+Temperature and rain decide the plants: a canyon gets bare red soil, scrub and junipers instead of meadows, with green only along its rivers; the Amazon gets rainforest with small clearings; a dry Greek island turns straw yellow. Going up a mountain it gets colder, so the plants change: mixed woods, then firs and pines, then low shrubs, meadow, stones, bare rock and snow. The wind brings the rain: the side that faces it is wetter, the side behind is drier. Good soil then decides how many fields there are, and fields decide how many people. No soil, no fields, few villages.
 
 ### 📍 Where people settle
 

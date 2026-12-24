@@ -121,6 +121,12 @@ Known misses: rivers are too concave (steep at the top, flat at the bottom), can
 - R. Barnes, C. Lehman, D. Mulla, *Priority-Flood: An optimal depression-filling and watershed-labeling algorithm for digital elevation models*, Computers & Geosciences, 2014.
 - G. Cordonnier and others, [*Large Scale Terrain Generation from Tectonic Uplift and Fluvial Erosion*](https://hal.archives-ouvertes.fr/hal-01262376), Computer Graphics Forum, 2016.
 - W. B. Langbein, L. B. Leopold, *River Meanders: Theory of Minimum Variance*, USGS Professional Paper 422-H, 1966.
+- R. B. Smith and I. Barstad, *A linear theory of orographic precipitation*, Journal of the Atmospheric Sciences 61, 2004
+- J. Paulsen and C. Körner, *A climate-based model to predict potential treeline position around the globe*, Alpine Botany 124, 2014
+- C. W. Thornthwaite, *An approach toward a rational classification of climate*, Geographical Review 38, 1948
+- Weather stations: NOAA GHCN-Monthly v4, temperature and precipitation (public domain); Swiss stations: MeteoSwiss, homogeneous data series (CC BY 4.0)
+- D. N. Karger and others, *Climatologies at high resolution for the earth's land surface areas*, Scientific Data 4, 2017; data: [CHELSA V2.1](https://www.chelsa-climate.org/datasets/chelsa_climatologies) (CC0)
+- Land cover: NASA MODIS MCD12Q1 v6.1, 2022, via ORNL DAAC
 
 ## Big maps
 
@@ -237,6 +243,115 @@ Real land use in the picture: © OpenStreetMap contributors (ODbL) and ESA World
 
 
 Sources: E. Galin and others, [*Procedural Generation of Roads*](https://perso.liris.cnrs.fr/egalin/Articles/2010-roads.pdf), 2010, and [*Authoring Hierarchical Road Networks*](https://perso.liris.cnrs.fr/eric.guerin/download/pg2011.pdf), 2011; A. Emilien and others, [*Procedural Generation of Villages on Arbitrary Terrains*](https://perso.liris.cnrs.fr/egalin/Articles/2012-villages.pdf), 2012; R. Louf, P. Jensen, M. Barthelemy, [*Emergence of hierarchy in cost-driven growth of spatial networks*](https://arxiv.org/pdf/1305.3282), 2013; W.-S. Jung and others, [*Gravity model in the Korean highway*](https://arxiv.org/pdf/0710.1274), 2008; M. Barthelemy, A. Flammini, [*Modeling urban street patterns*](https://arxiv.org/pdf/0708.4360), 2008; W. Alonso, *Location and Land Use*, 1964; R. Lemoy, G. Caruso, [*Radial analysis and scaling of urban land use*](https://doi.org/10.1038/s41598-021-01477-y), Scientific Reports, 2021; Y. Parish, P. Müller, *Procedural Modeling of Cities*, 2001; Italian town planning standards, [DM 1444/1968](https://www.gazzettaufficiale.it/eli/id/1968/04/16/1288Q004/sg); Italian road design rules, [DM 5/11/2001](https://moodle2.units.it/pluginfile.php/381626/mod_resource/content/1/DM_2001.pdf).
+
+## Climate: temperature, rain, damp air, snow
+
+Code: [src/climate.js](src/climate.js). Every map is modelled on a real place, and takes from it the temperature at sea level, how fast it drops with height, the gap between summer and winter, the rain of each month (all fitted to weather stations) and the wind that brings the rain. The mountains of the map do the rest. In the viewer: **Show → Climate**.
+
+**Temperature.** At height $h$ (km) in month $m$, with $\Gamma$ between 4.6 and 6.7 °C per km in most places:
+
+$$T_m = T_0 - \Gamma h + A\cos\frac{2\pi (m - m_0)}{12}$$
+
+Slopes facing the noon sun count as up to 1 °C warmer, those in the shade as much colder.
+
+**Rain.** A simple version of the linear theory of Smith and Barstad (2004). Air is followed along the wind. Its vapour thins out with height as $e^{-h/L_v}$, $L_v = 2.5$ km. When it climbs by $dh$ it makes cloud, when it goes down it loses it. Cloud turns into falling drops, and drops reach the ground, each after a way of $D = 14$ km (15 m/s for 930 s):
+
+$$\frac{dc}{dx} = F e^{-h/L_v}\frac{1}{L_v}\frac{dh}{dx} - \frac{c}{D} \qquad \frac{ds}{dx} = \frac{c}{D} - \frac{s}{D} \qquad P = P_0\,F\,\left(1 + K\,\frac{s}{D}\right)$$
+
+$F$ is how much vapour is left: rain takes half of what falls out of it, and it fills up again over 300 km. So the windward side is wet, the wettest belt is before the crest, and the lee side is dry. $K = 70$ km is the same everywhere. The result is the average of three winds, the main one and two at 35° to it. On trade-wind islands the air cannot rise above a lid at 2.0 to 2.2 km and rains sooner ($D = 2.5$ km), which leaves the high tops dry.
+
+| Rain on an island like Maui, wind from the right | What grows there |
+|---|---|
+| ![The windward side is wet, the lee side and the high crater are dry](examples/climate_map_rain.jpg) | ![Rainforest on the wet side, dry grass on the other](examples/climate_map_plants.jpg) |
+
+**Humidity.** The vapour pressure falls with height, $e = e_0\,e^{-h/L_v}$, a little more where it rains more. Relative humidity is $e/e_s(T)$ with the formula of Magnus, $e_s = 6.112\exp\frac{17.62\,T}{243.12 + T}$ hPa.
+
+**Snow.** Month by month: precipitation is snow below −2 °C, rain above 4 °C, mixed in between. Melt is 4 mm of water per day and degree above zero, counting that the days of a month wander 4.5 °C around its mean. What still lies in June is drawn white. Where a year brings more than it melts, the snow is there for good; there wind and avalanches gather 1.6 times the snow that falls, and melt counts 3 mm.
+
+**Water for the plants.** The demand of the air is Thornthwaite's (1948). A soil that stores 150 mm is filled by rain and melt and emptied by the plants. This gives $\alpha$, the share of the demand that is met, the number of dry months, and the ratio of rain to demand.
+
+### What grows, going up
+
+Trees need warmth to grow: the woods end where the days above 0.9 °C are fewer than 94 or their mean is below 6.4 °C (Paulsen and Körner, 2014). $\Delta$ is how many degrees a spot is below that.
+
+| | belt | rule |
+|---|---|---|
+| 1 | broad-leaved woods | more than 1750 degree days above 5 °C |
+| 2 | mixed woods | 1150 to 1750 |
+| 3 | firs and pines, shorter and thinner near the limit | under 1150 |
+| 4 | dwarf pines and low shrubs | $\Delta$ up to 1.2 °C |
+| 5 | high meadow | up to 2.3 |
+| 6 | stones with a few cushions of plants | up to 3.7 |
+| 7 | bare rock | above |
+| 8 | lasting snow | more snow than melt |
+
+![Firs end, shrubs go on, then meadow, rock and snow](examples/new_belts.jpg)
+
+Dry places have other belts: Mediterranean scrub where at least 2.5 months are dry and winters are mild, dry grass where $\alpha$ is under .30 to .52, and on the plateaus of the American West desert scrub below a rain-to-demand ratio of .42, junipers up to .80, pines above. Where the coldest month stays above 15.5 °C: dry woods with a long dry season, rainforest without one, cloud forest higher up. These limits between belts are ours, set by looking at satellite maps. Rivers keep a green strip in a desert, and flooded forest in the Amazon.
+
+A map is 10 km wide and a few hundred metres high, a real range is bigger. So a height on the map is first turned into the height it stands for in the real place, and distances grow by the same factor. Where the rock walls of a map start lower than the woods of that place would end, the belts below the walls are squeezed to leave room for shrubs and meadow.
+
+### Checked against real data
+
+The same code was run on the **real** relief of the 17 places, and compared with measurements there.
+
+![Land cover by height: satellite and model, in the Alps, Himalaya, Norway and Patagonia](examples/climate_belts.svg)
+
+| | less than half wooded above: satellite | model | mostly ice above: satellite | model |
+|---|---|---|---|---|
+| Alps | 1,935 m | 2,373 m | 3,406 m | 3,340 m |
+| Himalaya | 3,453 m | 3,991 m | 5,663 m | 5,174 m |
+| Western Norway | 460 m | 688 m | 1,423 m | 1,569 m |
+| Southern Patagonia | 273 m | 641 m | 847 m | 1,191 m |
+
+The satellite sees fewer woods than the climate allows, mostly because people cleared the upper woods for pasture, and because trees need centuries to climb after a warming. It also has one colour for about 20 hectares. The model shows too little bare rock because climate alone does not make it: on the generated maps rock also comes from steep ground.
+
+![Rain measured by 175 gauges against the rain of the model](examples/climate_rain.svg)
+
+| | data | result |
+|---|---|---|
+| Temperature | 371 stations | mean error 0.9 °C (the lines were fitted to these stations) |
+| Rain | 175 gauges in 12 places | correlation 0.85. Inside a single place .83 in the Appalachians, .99 in Galicia, .88 in Big Sur, .72 and .83 on the Colorado Plateau, .56 in Norway, .57 in Hawaii, .40 to .45 in the Alps and Tuscany |
+| Vapour in the air | 29 Swiss stations, 273 to 3571 m, not used for the fit | mean error 0.3 hPa; relative humidity within 5 points on average |
+
+**Maps side by side.** Each square is 96 km wide, on the real relief. On the left of each pair is CHELSA V2.1, a climate map of the years 1981 to 2010 with cells of about 1 km. It is worked out from weather data and relief, so it is a good reference but not a direct measurement.
+
+![Rain and temperature of Maui, Grand Canyon, Western Norway and the Central Alps: climate map and this model](examples/climate_real_vs_model.jpg)
+
+| | rain: correlation | mean, CHELSA | mean, model | typical error | temperature: correlation | mean error |
+|---|---|---|---|---|---|---|
+| Maui | 0.41 | 1,609 mm | 1,345 mm | 47% | 0.99 | 0.5 °C |
+| Grand Canyon | 0.76 | 418 mm | 338 mm | 13% | 0.98 | 0.4 °C |
+| Galicia | 0.59 | 1,864 mm | 1,612 mm | 15% | 0.97 | 0.3 °C |
+| Western Norway | 0.55 | 2,570 mm | 1,416 mm | 44% | 0.98 | 0.4 °C |
+| Big Sur | 0.75 | 564 mm | 474 mm | 19% | 0.83 | 1.2 °C |
+| Central Alps | 0.55 | 1,593 mm | 1,118 mm | 30% | 0.99 | 1.1 °C |
+
+Temperature is close almost everywhere. Rain has the right wet and dry sides, but the model is drier than CHELSA in all six places, most of all in Norway and the Alps. Our level of rain comes from the gauges, which mostly stand in valleys.
+
+**Where it does not work.** In the Himalaya and around Manaus the model does not tell the wet gauges from the dry ones (correlation −.15 and −.38): monsoon rain in deep valleys and storms over flat forest do not follow this theory. Inside the Alps, rain comes from more than one side and one main wind is too simple: guessing the same rain everywhere does better there. One level of rain per place is fitted, so the test is about where it rains more or less, not about the total. The woods of southern Patagonia stand 1 °C colder than the general rule, so they have their own limit.
+
+## Soil and people
+
+**From soil to people.** Each kind of ground has a value from 0 to 1 for how much food a field gives: .85 for the soils of broadleaf woods, .62 Mediterranean, .26 dry grassland, .05 rainforest (its soil is washed out, so a field rests for years after two harvests; .35 on young lava), .01 desert. These values are our estimate. Multiplied by a factor for the slope and averaged over the map they give $s$; the share of land within 900 m of the sea adds fish, $f = .20\,c$. Then
+
+$$F = \frac{s + f}{.42} \qquad \text{places per km}^2 = .015 + .21\,F$$
+
+The size of the largest town grows with $F$ too, and the places go where the soil within 900 m is best. No soil, no fields, few people: a 10 km canyon has about 3 people per km², the Amazon 15, the coast of Cilento 170.
+
+## Waves and beaches
+
+Code: [src/beaches.js](src/beaches.js). It works on the finished land, where there is a sea; a river makes no beach.
+
+1. **Waves.** From every point of the shore 16 rays look for open water, up to 9 km. Wave height grows with the square root of that distance (the fetch), more on the side the wind of the map comes from. Waves bend towards headlands, so those get up to 1.45 times the power and bays about half.
+2. **Headland or bay.** The share of land in the squares of 130 m and 380 m around a point: more than half is a bay, less a headland.
+3. **Cliffs.** Exposed headlands are cut back by up to 60 m where the land is low, and end in a wall of 5 to 29 m.
+4. **Sand.** It comes from the headlands being cut and from the rivers, as the square root of the land they drain. It is moved along the shore, with the waves and from where there is too much to where there is less: the one-line model of Pelnard-Considère (1956), here on the cells of the shore. Bays with gentle ground on both sides hold it, headlands and steep shores do not.
+5. **Shape.** Where enough sand stays, the beach is 8 to 110 m wide, rises to about 3 m, and goes on under water with the profile of Dean (1991): depth $= A\,d^{2/3}$, with $A = .1$ for sand of 0.2 mm.
+
+The result is sand on 9 to 42% of the coast on 9 maps of 10 km (fjords almost none). Satellites find 31% of the world's ice-free shores sandy, 22% in Europe (Luijendijk and others, *The State of the World's Beaches*, 2018).
+
+On the 100 km maps beaches only colour the shore, on the 1000 km ones they are left out: a cell is wider than a beach.
 
 ## High mountains
 

@@ -33,3 +33,7 @@ Press Play and rain falls on the land while it takes shape: a shallow water simu
 The sea, lakes and rivers have a moving surface: ripples, the sky and the surrounding mountains mirrored in them, colour that darkens away from the shore, and foam on the shore of the small maps. Rivers run downstream, with white water where the bed is steep. The map has no sea floor, so that depth is guessed from the distance to land. Untick Moving water to save power; it also stops by itself on a slow graphics card.
 
 The bar shows real stages of the generator: every erosion step is an actual one, while the frames between one later stage and the next (canyon walls, ice, sea, beaches) are blended.
+
+## Maps of the climate
+
+**Show → Climate** draws the temperature, rain, humidity, snow and plants of the map from above. Point at a place to read its numbers. The arrow is the wind that brings the rain. How it is worked out: [MATH.md](MATH.md#climate-temperature-rain-damp-air-snow).
