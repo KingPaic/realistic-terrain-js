@@ -10,6 +10,9 @@ The same number always gives the same land. Plain JavaScript with no dependencie
 >
 > Most generators stack layers of noise to make lumpy hills. Here noise only decides where the earth pushes up and how hard the rock is: the rest is grown by simulating nature and people. Open the *How it works* boxes below, or read [the whole story without the maths](HOW-IT-WORKS.md).
 
+> [!WARNING]
+> **Above 15 km the simulation is not that accurate.** Up to 15 km there is one height every 25 m. A 100 km map has one about every 111 m and a 1000 km map one every km, so small valleys, ridges and streets cannot exist there and the shapes are only a rough likeness. For realistic land use sizes `S`, `M` or `L` (5, 10 and 15 km).
+
 ## 🏔️ 1. The land forms
 
 The simulation starts from almost flat ground. It rises, rain gathers into rivers, and the rivers cut valleys: deeper where more water flows and where the bed is steeper. Every type of land has its own history. A canyon is a plateau of hard and soft layers, cut from below:
@@ -20,7 +23,7 @@ A mountain range is a slow race between uplift and rivers:
 
 ![A mountain range rising while rivers cut it](examples/gen_1_land.gif)
 
-There are eleven types: `mountains`, `hills`, `coast`, `continent`, `pangea`, `islands`, `fjords`, `canyon`, `atoll`, `amazon`, and `word`, which turns letters into islands. Maps go from 5 km to 1000 km across.
+There are eleven types: `mountains`, `hills`, `coast`, `continent`, `pangea`, `islands`, `fjords`, `canyon`, `atoll`, `amazon`, and `word`, which turns letters into islands. Maps go from 5 km to 1000 km across; the realistic ones are those up to 15 km.
 
 <details>
 <summary><b>💡 How it works: rivers against mountains</b></summary>

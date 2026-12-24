@@ -107,7 +107,7 @@ The rock is a stack of layers, hard ones steep and soft ones gentle, with a flat
 
 The wavelength is 11 times the river width, close to what real rivers do. The river of `canyon` swings with noise instead of a sine, so its bends differ in size.
 
-**100 km and 1000 km.** The same erosion runs with more ranges and a much smaller $A_0$, then lengths and heights are stretched to the real size. It is a shape model at that scale, not a physical one.
+**100 km and 1000 km.** The same erosion runs with more ranges and a much smaller $A_0$, then lengths and heights are stretched to the real size. It is a shape model at that scale, not a physical one, so above 15 km the result is clearly less accurate.
 
 ## 8. How it was checked
 

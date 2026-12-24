@@ -2,7 +2,7 @@
 
 Open `index.html`, or the [online version](https://kingpaic.github.io/realistic-terrain-js/). Nothing to install.
 
-1. Choose a **type** and a **size**, and a **seed**: the same number always gives the same map.
+1. Choose a **type** and a **size**, and a **seed**: the same number always gives the same map. Above 15 km the simulation is not that accurate: one height every 111 m at 100 km, every km at 1000 km.
 2. Under **Roads and towns** choose none, few, normal or many, then generate.
 3. Drag the bar at the bottom, or press **Play**, to see how the map took shape. **Rain** shows where water gathers.
 4. Change the view to see the relief, the heightmap, the rivers or the road graph.
@@ -16,10 +16,17 @@ Open `index.html`, or the [online version](https://kingpaic.github.io/realistic-
 | Drive | **Drive**, choose from and to, **Start**. `W` faster, `S` slower. **Driver's view** changes seat |
 | Walk | drag the orange figure onto the map. `W` `A` `S` `D` walk, Shift run, Space jump, mouse to look |
 | Leave the car or the walk | Esc, or **Leave** |
+| Share what you see | **Copy link**. The address always holds the map, the seed and your exact view, in the car and on foot too |
 
 Driving and walking work on maps up to 100 km; on 1000 km maps roads and towns are symbols.
 
+## On a phone or tablet
+
+The land fills the screen and the controls stay hidden: ☰ opens them. One finger turns, two fingers move, a pinch zooms. On foot, one finger looks around, and you walk while you hold a second finger down.
+
 ## What you are looking at
+
+High clouds drift in the sky. Around high mountains a layer of low clouds hangs below the tops; how many there are depends on the seed. Untick **Clouds** to remove both. In the car and on foot distant land fades into haze over several kilometres, less when you are high up. Sky, clouds and haze are only for the eye and do not come from the simulation.
 
 Press Play and rain falls on the land while it takes shape: a shallow water simulation on the graphics card shows where the water gathers, brown where it cuts hardest. It is there to look at and never changes the map. The Rain button does the same on any single step.
 
