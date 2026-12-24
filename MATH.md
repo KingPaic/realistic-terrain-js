@@ -67,7 +67,7 @@ with $s_c$ from 0.40 (22°) on isolated hills to 1.0 (45°) in fjords. Two sweep
 
 ## 7. What each type adds
 
-**Valley floors.** Rivers open a narrow, curved floor that climbs towards the sides instead of a flat strip. The ground at distance $d$ from a river cannot stand higher than $z_r + 7\,(2d/w)^2$ metres, for $d$ up to $1.1\,w$. The width in metres grows with the area in km²: about $w = 62 \cdot A^{0.42}$, up to 200 m (narrower on islands). In the canyons the floor is a flat strip.
+**Valley floors.** Rivers open a narrow, curved floor that climbs towards the sides instead of a flat strip. The ground at distance $d$ from a river cannot stand higher than $z_r + 7 (2d/w)^2$ metres, for $d$ up to $1.1 w$. The width in metres grows with the area in km²: about $w = 62 \cdot A^{0.42}$, up to 200 m (narrower on islands). In the canyons the floor is a flat strip.
 
 **Hills.** Strong creep (smoothing after every step) gives broad slopes. One map in five is a group of lone hills on a plain, like the Euganean Hills. River sediment buries the lowest ground under a gently sloping plain $p$ (thick around lone hills, thin elsewhere), through a soft maximum:
 
@@ -136,7 +136,7 @@ Built after the erosion, only when asked for (`people: true`). `src/people.js` k
 
 **Where people settle.** Every cell gets a score, high on gentle, low ground close to a river or the sea:
 
-$$S = e^{-s/0.13} \left(1 + 1.1\,e^{-r/700} + 1.6\,e^{-c/500}\right) e^{-1.6\,z/z_{max}}$$
+$$S = e^{-s/0.13} \left(1 + 1.1 e^{-r/700} + 1.6 e^{-c/500}\right) e^{-1.6 z/z_{max}}$$
 
 with *s* the slope, *r* and *c* the metres to the river and to the coast, *z* the height. Hilltops get a bonus and a little chance is mixed in. The best cell becomes the first town, the ground around it is taken, then the next best, and so on. The *n*-th town has a population that follows the rank-size law, few big and many small:
 
@@ -144,11 +144,11 @@ $$P_n \approx P_1 / n^{1.15}$$
 
 **What is worth building.** Traffic on a link follows the gravity law, the form measured on Korean motorways (Jung and others, 2008):
 
-$$T_{ab} = k \, P_a P_b / d_{ab}^2$$
+$$T_{ab} = k   P_a P_b / d_{ab}^2$$
 
 Two towns are linked when no third town lies inside the circle that has them at its ends (a Gabriel graph), and the traffic of farther pairs is added to the links it uses. Each route then minimises euros per year:
 
-$$\int \big( a\,c(s) + 365\,T\,(h/v + w) \big)\,ds$$
+$$\int \big( a c(s) + 365 T (h/v + w) \big) ds$$
 
 where *c* is the cost of a metre of road, bridge or tunnel, *a* the yearly share of it over 30 years, *h* the value of an hour in a vehicle, *v* the speed and *w* the running cost. So a tunnel is dug only where enough people save enough time: a quiet lane goes round the hill, a motorway goes through it. An existing road is free to use again. Transit motorways, whose traffic comes from outside the map, appear by chance, more often with more traffic.
 
@@ -175,7 +175,7 @@ The search moves on a 50 m grid with many directions and long jumps for bridges 
 
 **Streets.** They branch from the roads and grow 10 m at a time. The direction is a weighted mean of four wishes: along the contour lines (more on steep ground), along the town plan, along the nearest road, and around the square in old centres. A street and the one across it count as the same direction, so the mean is taken on four times the angle:
 
-$$\theta = \tfrac14 \, \mathrm{atan2}\Big(\sum_i w_i \sin 4\theta_i,\ \sum_i w_i \cos 4\theta_i\Big)$$
+$$\theta = \tfrac14   \mathrm{atan2}\Big(\sum_i w_i \sin 4\theta_i, \sum_i w_i \cos 4\theta_i\Big)$$
 
 A street stops at water, at a house, where it gets too steep, or where it meets another street. New ones are opened from the centre outward until there is room for everybody.
 
