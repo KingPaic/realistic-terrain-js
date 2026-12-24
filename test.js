@@ -2,7 +2,7 @@
 const assert = require('assert'), zlib = require('zlib'), T = require('./src/index.js');
 // node test.js: every type, small. node test.js 100km (or 1000km) type,type: the big maps, slower
 const [, , size, names] = process.argv;
-// node test.js people type,type: roads and towns
+// node test.js people type,type: roads and towns. Others: rivers, details, high, network
 if (size === 'people') {
   for (const type of names ? names.split(',') : T.TYPES) for (const sz of ['S', 'M']) {
     const o = { type, seed: 4, size: sz, word: 'ABC' }, plain = T.generateTerrain(o), a = T.generateTerrain({ ...o, people: true }), b = T.generateTerrain({ ...o, people: true }), P = a.people, W = a.width;
@@ -20,7 +20,41 @@ if (size === 'people') {
   }
   return;
 }
-if (size) {
+if (size === 'rivers') {   // node test.js rivers: the rivers as the viewer draws them
+  const R = require('./src/rivers.js');
+  for (const type of ['mountains', 'hills', 'canyon']) { const t = T.generateTerrain({ type, seed: 4, size: 'S' }), L = T.riverLines(t), f = R.field(t, L, 4); let up = 0, down = 0, wetOk = 0, n = 0;
+    for (const r of L) { const w = r.water.filter(v => v > 0); if (w.length > 40) { up += w[0]; down += w[w.length - 1]; } r.points.forEach((p, i) => { if (!r.water[i] || i % 7) return; const q = f.near(p[0], p[1]); if (!q) return; n++; if (q[0] < 0) wetOk++; }); assert(r.points.every(p => p.every(Number.isFinite)) && r.water.every((v, i) => v <= r.width[i]), type + ': the water stays in its bed'); }
+    assert(down > up * 1.5, type + ': narrow at the source, wide at the mouth'); assert(wetOk > n * .97, type + ': no gaps along a river ' + wetOk + ' of ' + n); console.log('ok rivers', type, 'mean width at the source', (up / L.length).toFixed(1), 'at the mouth', (down / L.length).toFixed(1)); }
+  return;
+}
+if (size === 'details') {   // node test.js details: what is seen only from near, and roads that stay low inside towns
+  const D = require('./src/details.js');
+  for (const [type, seed] of [['hills', 3], ['coast', 3], ['mountains', 4]]) { const t = T.generateTerrain({ type, seed, size: 'M', people: true }), C = t.cellSize, P = t.people, h = (x, y) => t.heights[Math.round(y / C) * t.width + Math.round(x / C)] || 0, d = D.near(t, h, T.ROADS), n = Math.ceil(t.width * C / d.SIZE); let points = 0, most = 0;
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const m = d.cell(i, j); if (!m) continue; points += m.walls.length; most = Math.max(most, m.walls.length); assert(m.positions.every(Number.isFinite) && m.normals.every(Number.isFinite) && m.indices.every(v => v < m.walls.length), type + ': a broken mesh'); }
+    let high = 0; for (const r of P.roads) for (const q of r.points) if (q[3] === 1 && q[2] - h(q[0] * C, q[1] * C) > 40 && P.places.some(p => Math.hypot(p.x - q[0], p.y - q[1]) * C < p.radius * .7)) high++;
+    assert(points > 50000 && most < 80000, type + ': details ' + points + ' ' + most); assert(!high, type + ': a road more than 40 m above a town'); console.log('ok details', type, 'points', points, 'in one square at most', most); }
+  return;
+}
+if (size === 'high') {   // node test.js high: walls, scree, ice and streams of melt water on the high mountains, and nothing changed below them
+  for (const [type, seed] of [['mountains', 4], ['mountains', 3], ['fjords', 4], ['hills', 3]]) { const o = { type, seed, size: 'S' }, a = T.generateTerrain(o), n = T.generateTerrain({ ...o, crags: false }), K = a.crags, W = a.width; if (type === 'hills') { assert(!K, 'no high mountains on the hills'); assert.deepStrictEqual(a.heights, n.heights); continue; }
+    let wall = 0, scree = 0, ice = 0, low = 0, same = 0; const share = { wall: 0, wood: 0 }; for (let i = 0; i < a.heights.length; i++) { const h = n.heights[i]; if (h <= 0) { assert(a.heights[i] <= 0, type + ': the coast does not move'); continue; } if (K.wall[i] > 128) { wall++; if (a.trees[i] > 60) share.wood++; } if (K.scree[i] > 128) scree++; if (K.ice[i] > 128) ice++; if (h < K.from * .5) { low++; if (Math.abs(a.heights[i] - h) < .01) same++; } }
+    assert(same > low * .995, type + ': the low land keeps its shape ' + same + ' of ' + low); assert(wall > 100 && scree > 30 && ice > 8, type + ': walls, scree, ice ' + [wall, scree, ice]); assert(share.wood < wall * .02, type + ': no woods on the walls');
+    let on = 0, born = 0; for (const r of a.rivers) { for (const p of r.points) if (K.ice[p[1] * W + p[0]] > 60) on++; const p = r.points[0]; for (let b = -4; b < 5; b++) for (let c = -4; c < 5; c++) if (K.ice[(p[1] + b) * W + p[0] + c] > 60) { born++; b = c = 9; } } assert(!on && born > 0, type + ': streams start where the ice ends ' + [on, born]); console.log('ok high', type, seed, 'walls', wall, 'scree', scree, 'ice', ice, 'streams from the ice', born); }
+  return;
+}
+if (size === 'network') {   // node test.js network: from every town to every other along the graph, and gardens that do not cross
+  const N = T.NETWORK, D = require('./src/details.js');
+  for (const [type, seed] of [['hills', 3], ['mountains', 4], ['coast', 3], ['islands', 4]]) { const F = [], t = T.generateTerrain({ type, seed, size: 'M', people: true }), g = T.graph(t), P = t.people.places, C = t.cellSize, inn = P.filter(p => p.node !== undefined); assert(g.edges.every(e => e.km >= 0 && Number.isFinite(e.minutes) && g.nodes[e.a] && g.nodes[e.b]), type + ': sane graph'); const land = new Int32Array(t.heights.length).fill(-1), sea = t.natural; let isle = 0; for (let i = 0; i < land.length; i++) if (land[i] < 0 && sea[i] > 0) { const todo = [i]; land[i] = isle; while (todo.length) { const k = todo.pop(), x = k % t.width; for (const j of [x ? k - 1 : -1, x < t.width - 1 ? k + 1 : -1, k - t.width, k + t.width]) if (j >= 0 && j < land.length && land[j] < 0 && sea[j] > 0) { land[j] = isle; todo.push(j); } } isle++; } const isleOf = p => land[Math.round(p.y) * t.width + Math.round(p.x)];
+    for (const p of P) assert(p.node !== undefined || !P.some(q => q !== p && isleOf(q) === isleOf(p)), type + ': ' + p.name + ' is off the network but not alone on its island');
+    let ways = 0, cut = 0; for (const p of inn) for (const q of inn) if (p !== q) { const w = N.route(g, p.node, q.node); if (!w) { cut++; continue; } ways++; assert(w.km * 1000 > Math.hypot(p.x - q.x, p.y - q.y) * C * .8 - 600, type + ': no shortcuts through the air'); } assert(type === 'islands' || cut <= ways * .1, type + ': towns without a road between them ' + cut);
+    const names = new Set(P.map(p => p.name)); assert(names.size === P.length, type + ': every town has its own name');
+    const h = (x, y) => t.heights[Math.round(y / C) * t.width + Math.round(x / C)] || 0, d = D.near(t, h, T.ROADS, undefined, { fences: F }), n = Math.ceil(t.width * C / d.SIZE); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) d.cell(i, j);
+    const hit = (a, b) => { const ax = q => [[Math.cos(q[4]), Math.sin(q[4])], [-Math.sin(q[4]), Math.cos(q[4])]], half = (q, u) => { const [e, f] = ax(q); return Math.abs(e[0] * u[0] + e[1] * u[1]) * q[2] / 2 + Math.abs(f[0] * u[0] + f[1] * u[1]) * q[3] / 2; }; return [...ax(a), ...ax(b)].every(u => Math.abs((a[0] - b[0]) * u[0] + (a[1] - b[1]) * u[1]) < half(a, u) + half(b, u) - .02); }, grid = new Map(), put = q => { const k = Math.floor(q[0] / 30) * 9999 + Math.floor(q[1] / 30), a = grid.get(k); a ? a.push(q) : grid.set(k, [q]); };
+    F.forEach(put); for (const b of t.people.buildings) put([b.x * C, b.y * C, b.width, b.depth, b.angle, b]); let crossed = 0, road = 0; for (const f of F) { const I = Math.floor(f[0] / 30), J = Math.floor(f[1] / 30); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const q of grid.get((I + a) * 9999 + J + b) || []) if (q[5] !== f[5] && hit(f, q)) crossed++; for (const s of [-.5, 0, .5]) { const r = d.road(f[0] + Math.cos(f[4]) * f[2] * s, f[1] + Math.sin(f[4]) * f[2] * s); if (r[0] < 0 && !(r[1] && r[1][2].o.path)) { road++; break; } } }
+    assert(!crossed && !road, type + ': fences across fences or houses ' + crossed + ', on a road ' + road); console.log('ok network', type, 'nodes', g.nodes.length, 'ways', ways, 'apart', cut, 'pieces of fence', F.length); }
+  return;
+}
+if (size && size !== 'small') {
   for (const type of names ? names.split(',') : T.TYPES) {
     const o = { type, seed: 3, size, word: 'ABC' }, a = T.generateTerrain(o), k = size === '100km' ? 100 : 1000; assert.deepStrictEqual(T.generateTerrain(o).heights, a.heights, type + ': same seed, same map');
     assert(a.heights.every(Number.isFinite) && a.maxHeight > 3 * k ** 0.6 && a.maxHeight < 7000 && a.landShare > .01, type + ': sane heights'); assert(Math.abs((a.width - 1) * a.cellSize / 1000 - k) < k * .01, 'right width');
@@ -29,10 +63,10 @@ if (size) {
   }
   return;
 }
-for (const type of T.TYPES) {
+for (const type of names ? names.split(',') : T.TYPES) {
   const o = { type, seed: 3, size: 'S', word: 'ABC' }, a = T.generateTerrain(o), b = T.generateTerrain(o);
   assert.deepStrictEqual(a.heights, b.heights, type + ': same seed, same map');
-  assert(a.heights.every(Number.isFinite) && a.maxHeight > 10 && a.maxHeight <= 650 && a.landShare > 0.1, type + ': sane heights');
+  assert(a.heights.every(Number.isFinite) && a.maxHeight > 10 && a.maxHeight <= (a.crags ? 900 : 650) && a.landShare > 0.1, type + ': sane heights');
   for (const r of a.rivers) for (let k = 1; k < r.points.length; k++) { const p = r.points[k - 1], q = r.points[k]; assert(Math.abs(p[0] - q[0]) <= 1 && Math.abs(p[1] - q[1]) <= 1 && q[2] >= p[2] - 1e-3 | q[2] === 0, type + ': rivers are connected and grow downstream'); }
   assert(a.place && a.colour.length === a.heights.length * 3 && a.plants.every(v => v >= 0 && v <= 1) && a.rock.every(v => v < T.ROCKS.length), type + ': sane ground');
   const g = T.glb(a, 2), v = new DataView(g.buffer); assert(v.getUint32(0, true) === 0x46546c67 && v.getUint32(8, true) === g.length, type + ': valid GLB size');
@@ -41,6 +75,7 @@ for (const type of T.TYPES) {
   assert(T.waterPNG(a).length > a.heights.length && T.waterPNG(a, zlib.deflateSync).length > 100, type + ': water map');
   console.log('ok', type.padEnd(10), a.maxHeight.toFixed(0) + ' m', a.rivers.length + ' rivers');
 }
+if (names) return;
 const big = T.generateTerrain({ type: 'continent', seed: 5, size: '1000km' });
 assert(big.maxHeight > 4000 && big.maxHeight < 6000 && big.width === 1001 && big.cellSize === 1000);
 console.log('ok 1000km    ', big.maxHeight.toFixed(0) + ' m', big.rivers.length + ' rivers');

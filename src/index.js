@@ -33,7 +33,9 @@
       } else { for (const s of rest) if (s.name !== 'scaled') blend(metres(s.z), LABEL[s.name], s.name === 'sea' ? 12 : 7); blend(end, LABEL.last, 5); }
       return steps;
     };
-    return { see, film };
+    // the last step on the land: frost on the high mountains
+    const frost = (steps, z) => { const l = steps[steps.length - 1], end = fit(z, W, H, G); for (let k = 1; k <= 7; k++) steps.push({ ...l, label: 'Glaciers and frost carve the high mountains', heights: k === 7 ? end : mix(l.heights, end, k / 7) }); };
+    return { see, film, frost };
   }
   // The rivers of a step, worked out only when asked for
   const stepRivers = s => s.rivers || (s.rivers = core.fiumi(s.heights, s.width, s.height, s.cellSize, 160 * s.cellSize * s.cellSize / 1e6).fiumi.map(r => ({ order: r.ordine, points: r.punti })));
@@ -51,12 +53,14 @@
     // big maps: the highest point gets a real height for that scale, 80 to 100% of the maximum depending on the seed
     const up = !big ? 1 : (big.top[o.type] || big.top.other) * (0.8 + 0.2 * Math.abs(seed * 0.618034 % 1)) / ((hi - 0.43) / 0.57 * 650);
     const z = new Float32Array(e.length); let max = 0, land = 0; for (let i = 0; i < z.length; i++) { z[i] = e[i] > 0.43 ? (e[i] - 0.43) / 0.57 * 650 * up : Math.min(-0.5, (e[i] - 0.43) / 0.43 * 120); if (z[i] > max) max = z[i]; if (z[i] > 0) land++; }
-    const f = core.fiumi(z, W, H, C, o.riverArea || 160 * C * C / 1e6);
-    const out = { type: o.type, seed, width: W, height: H, cellSize: C, heights: z, maxHeight: max, stretch: C / 25 / up, landShare: land / z.length, rivers: f.fiumi.map(r => ({ order: r.ordine, points: r.punti })), flow: f.area }; const rk = core.roccia();
+    const before = rec && Float32Array.from(z), high_ = o.crags === false ? null : (node ? require('./crags.js') : root.TerrainCrags).crags({ type: o.type, seed, width: W, height: H, cellSize: C, heights: z, stretch: C / 25 / up }); if (high_) { max = 0; for (const v of z) if (v > max) max = v; }
+    const f = core.fiumi(z, W, H, C, o.riverArea || 160 * C * C / 1e6, high_ && high_.melt);
+    const out = { type: o.type, seed, width: W, height: H, cellSize: C, heights: z, maxHeight: max, stretch: C / 25 / up, landShare: land / z.length, rivers: f.fiumi.map(r => ({ order: r.ordine, points: r.punti })), flow: f.area }; if (high_) { out.crags = high_; out.rivers = out.rivers.filter(r => { let k = 0; while (k < r.points.length && high_.ice[r.points[k][1] * W + r.points[k][0]] > 60) k++; if (k) r.points = r.points.slice(k); return r.points.length > 3; }); for (const r of out.rivers) for (const p of r.points) for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) { const X = p[0] + a, Y = p[1] + b; if (X >= 0 && Y >= 0 && X < W && Y < H) high_.ice[Y * W + X] = 0; } }   // on the ice there is no stream: it starts where the ice ends
+     const rk = core.roccia();
     if (rk) { const q = out.hardness = new Float32Array(W * H), s = G / rk.dx; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const X = Math.max(0, Math.min(rk.w - 1.001, (rk.w - 1) / 2 + (x - (W - 1) / 2) * s)), Y = Math.max(0, Math.min(rk.h - 1.001, (rk.h - 1) / 2 + (y - (H - 1) / 2) * s)), i = (Y | 0) * rk.w + (X | 0), u = X % 1, v = Y % 1; q[y * W + x] = -Math.log(Math.max(1e-6, (rk.k[i] * (1 - u) + rk.k[i + 1] * u) * (1 - v) + (rk.k[i + rk.w] * (1 - u) + rk.k[i + rk.w + 1] * u) * v) / 0.02); } }   // 0 = average rock, above = harder
     Object.assign(out, soil.ground(out));
-    if (rec) out.steps = rec.film(z, up, C, max); if (o.people) human.settle(out, { traffic: +o.traffic || 1, density: +o.density || 1 }); return out;
+    if (rec) { out.steps = rec.film(before, up, C, max); if (high_) rec.frost(out.steps, z); } if (o.people) human.settle(out, { traffic: +o.traffic || 1, density: +o.density || 1 }); return out;
   }
-  const api = Object.assign({ generateTerrain, stepRivers, TYPES: Object.keys(TYPES), SIZES, ROCKS: soil.ROCKS, settle: human.settle, shapes: human.shapes, ZONES: (node ? require('./zones.js') : root.TerrainZones).NAMES, ROADS: human.KINDS }, ex);
+  const api = Object.assign({ generateTerrain, stepRivers, TYPES: Object.keys(TYPES), SIZES, ROCKS: soil.ROCKS, settle: human.settle, shapes: human.shapes, NETWORK: node ? require('./network.js') : root.TerrainNetwork, graph: (t, o) => (node ? require('./network.js') : root.TerrainNetwork).graph(t, o), ZONES: (node ? require('./zones.js') : root.TerrainZones).NAMES, ROADS: human.KINDS }, ex);
   if (node) module.exports = api; root.RealisticTerrain = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

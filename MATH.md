@@ -4,6 +4,8 @@ The terrain is not noise. Noise only decides where land rises and how hard the r
 
 ## 1. Rivers against uplift
 
+![Uplift and rivers shaping a range, step by step](examples/gen_1_land.gif)
+
 Height $z$ changes because land rises and rivers cut it:
 
 ```math
@@ -66,6 +68,8 @@ z_i \le \min_j \left( z_j + s_c d_{ij} \right)
 with $s_c$ from 0.40 (22°) on isolated hills to 1.0 (45°) in fjords. Two sweeps over the map, one each way, apply it like a distance transform. A light smoothing then rounds ridges and valley floors, as creeping soil does.
 
 ## 7. What each type adds
+
+![A plateau cut into a canyon, layer by layer](examples/how_canyon.gif)
 
 **Valley floors.** Rivers open a narrow, curved floor that climbs towards the sides instead of a flat strip. The ground at distance $d$ from a river cannot stand higher than $z_r + 7 (2d/w)^2$ metres, for $d$ up to $1.1 w$. The width in metres grows with the area in km²: about $w = 62 \cdot A^{0.42}$, up to 200 m (narrower on islands). In the canyons the floor is a flat strip.
 
@@ -130,9 +134,16 @@ with some noise on both numbers. Each bed is then laid a few metres below the re
 
 ## Roads and towns
 
+Roads, from the busiest to the smallest:
+
+![Roads being laid](examples/gen_3_roads.gif)
+
+Streets, houses and fields, from the centre outwards:
+
+![A town being built](examples/gen_4_buildings.gif)
+
 Built after the erosion, only when asked for (`people: true`). `src/people.js` keeps the untouched ground in `t.natural`.
 
-![A country town among fields and woods](examples/people_town.jpg)
 
 **Where people settle.** Every cell gets a score, high on gentle, low ground close to a river or the sea:
 
@@ -167,7 +178,6 @@ The search moves on a 50 m grid with many directions and long jumps for bridges 
 
 **Junctions.** An ordinary road bends to meet the other at a right angle, with rounded corners. A motorway is never joined on the level: where 290 m each way are on the ground and gentle, it gets a diamond interchange, two roundabouts on either side, a bridge between them and four ramps. Where no such place exists there is no interchange. Other roads pass 7.5 m above it (5.6 m close to a junction). Piers are left out where they would stand on a road below, and tunnel mouths are short galleries covered with earth.
 
-![A diamond interchange with two roundabouts](examples/people_interchange.jpg)
 
 **How many places.** `density` multiplies the number of towns (0.4 to 5) and packs them closer by its square root. Places still cut off afterwards get a steeper road to the nearest part of the network, if one is possible.
 
@@ -190,7 +200,6 @@ which gives about 1.1 km for 25,000 people. The Italian rules for town plans (DM
 - *Farmland and woods* depend on slope. We measured how much of the ground is farmed or wooded at each slope in six Italian areas 30 km wide. Those areas disagree: on slopes near 15% most of the Marche hills are farmed, most of the Langhe hills are wooded. The table therefore has two ends, and each map gets its own place between them.
 - *Plots* come from a register: districts of about 900 m (a Voronoi diagram), each cut into fields of about 240 by 125 m in its own direction. One plot has one crop. Farms stand along them, about one every 45 hectares.
 
-![An industrial estate between the town and the fields](examples/people_industry.jpg)
 
 Real and generated towns were measured in rings of $r_0$: ten real ones (Correggio, Suzzara, Guastalla, Casalmaggiore, Cesenatico, Mondovì, Lugo, Pontedera, Senigallia, Osimo), of which the last four were kept aside and not used for tuning, and seven generated ones on three maps. Median, with the lowest and highest in brackets:
 
@@ -225,9 +234,38 @@ Real land use in the picture: © OpenStreetMap contributors (ODbL) and ESA World
 
 **Assumptions, not measurements:** *k*, the traffic at which a road changes class, the discount rate of 3%, 1.4 people per vehicle, 0.25 euros per km and most unit costs. The value of time, 14.72 euros per hour, is from the 2022 guidelines of the Italian transport ministry. At 100 km roads, tunnels and houses are laid finer than the 111 m grid, each building stands for 4 to 13 people, and more when a map would pass 36,000 buildings. At 1000 km towns and road widths are drawn 8 times larger than life, or they could not be seen: one building stands for a block of about 80 m. A smooth random field makes some ground up to about twice as costly there, so that long roads bend.
 
-![A city on a 1000 km map](examples/people_1000km_city.jpg)
 
 Sources: E. Galin and others, [*Procedural Generation of Roads*](https://perso.liris.cnrs.fr/egalin/Articles/2010-roads.pdf), 2010, and [*Authoring Hierarchical Road Networks*](https://perso.liris.cnrs.fr/eric.guerin/download/pg2011.pdf), 2011; A. Emilien and others, [*Procedural Generation of Villages on Arbitrary Terrains*](https://perso.liris.cnrs.fr/egalin/Articles/2012-villages.pdf), 2012; R. Louf, P. Jensen, M. Barthelemy, [*Emergence of hierarchy in cost-driven growth of spatial networks*](https://arxiv.org/pdf/1305.3282), 2013; W.-S. Jung and others, [*Gravity model in the Korean highway*](https://arxiv.org/pdf/0710.1274), 2008; M. Barthelemy, A. Flammini, [*Modeling urban street patterns*](https://arxiv.org/pdf/0708.4360), 2008; W. Alonso, *Location and Land Use*, 1964; R. Lemoy, G. Caruso, [*Radial analysis and scaling of urban land use*](https://doi.org/10.1038/s41598-021-01477-y), Scientific Reports, 2021; Y. Parish, P. Müller, *Procedural Modeling of Cities*, 2001; Italian town planning standards, [DM 1444/1968](https://www.gazzettaufficiale.it/eli/id/1968/04/16/1288Q004/sg); Italian road design rules, [DM 5/11/2001](https://moodle2.units.it/pluginfile.php/381626/mod_resource/content/1/DM_2001.pdf).
+
+## High mountains
+
+![Ice and frost on a range that rivers have already cut](examples/gen_2_refine.gif)
+
+Rivers alone give smooth, sharp-ridged slopes. Above a height $h_0$ (54% of the highest point) frost and ice take over, in `src/crags.js`. With $E$ the height left above $h_0$ and $u=(h-h_0)/E$:
+
+1. **Ice.** Every cell above the snow line adds ice, every cell below it melts some: $Q_{down}=\max(0,\,Q+a)$ with $a=A_{cell}$ above the line and $a=-5A_{cell}(h_{line}-h)/0.3E$ below. Cells are visited from the highest down. Where ice flows it digs a round-bottomed bed of width $170\,Q^{0.33}$ m and depth up to $95\,Q^{0.3}$ m.
+2. **Melt water.** Where the ice ends, its water is added to the upstream area used for the rivers. That is why streams begin at the snout of a glacier.
+3. **Walls.** The rise $E\,w(u)$ is zero at the foot, grows as $(u-0.12)^2$, then goes on straight. This stands the faces up. Rock splits along joints, so the plane is cut into cells around random points: each block gets its own height, and the borders between blocks are deep clefts.
+4. **Scree.** From the foot of each wall a cone spreads downhill at the angle of rest, $z=\max_i(z_i-0.66\,d_i)$, larger below the clefts.
+5. **Cover.** Woods stop at about 0.8 $h_0$, then pasture, scree and rock. Snow needs height, a hollow or a north face, and slides off steep ground.
+
+Land well below $h_0$ is not touched: `node test.js high` checks it.
+
+## The height of a road along its way
+
+A road should not follow every bump, nor fly over the valley. Along the chosen route the height at each point is the one that makes the whole road cheapest, found by dynamic programming:
+
+```math
+F_i(z)=c(z-g_i)+\min_{|z-z'|\le s\,\Delta}F_{i-1}(z')
+```
+
+$g_i$ is the ground, $s$ the steepest grade for that kind of road, and $c$ the price of what is needed there: bank, bridge, cut or tunnel. The heights at both ends and the clearance over rivers are fixed. On one test map, motorway bridges over dry land went from 4.6 km to 0.3 km. Afterwards every piece of road is compared with the rivers, and any piece that touches water becomes a bridge.
+
+## The road graph
+
+![The road graph of a map](examples/new_graph.jpg)
+
+Every end of a road that lies on another road is a node, and each road is cut there. A town is tied to the nearest point of the network. Travel time is length divided by the speed of that kind of road, and `route` finds the quickest way with Dijkstra's method.
 
 ## Water in the viewer
 

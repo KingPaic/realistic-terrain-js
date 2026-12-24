@@ -673,10 +673,11 @@
   const scritta = (seed, W, H, cella, parola, opz) => creaRilievo(seed, 'isole', W, H, cella, Object.assign({}, opz, { parola }));
   // Fiumi: dove scorre l'acqua. z in metri (mare <= 0). Un fiume nasce dove l'area a monte supera areaMin km2.
   // Ogni fiume: { punti: [[x, y, areaKm2, quota], ...] dalla sorgente alla foce o alla confluenza, ordine: 1 = ruscello (Strahler) }
-  function fiumi(z, W, H, cella, areaMin) {
+  function fiumi(z, W, H, cella, areaMin, fusione) {   // fusione: acqua dei ghiacciai, in km2 equivalenti di pioggia, dove il ghiaccio finisce
     const G = griglia(W, H, cella), N = G.N, km = cella * cella / 1e6, min = areaMin || 0.4; G.z.set(z); for (let i = 0; i < N; i++) G.base[i] = z[i] <= 0 ? 1 : 0; acqua(G);
     const { dir, acc, ord } = G, canale = new Uint8Array(N), piu = new Uint8Array(N), quanti = new Uint8Array(N), ordine = new Uint8Array(N), area = new Float32Array(N), fatto = new Uint8Array(N), out = [];
-    for (let i = 0; i < N; i++) { area[i] = z[i] > 0 ? acc[i] * km : 0; if (z[i] > 0 && area[i] >= min) canale[i] = 1; }
+    for (let i = 0; i < N; i++) area[i] = z[i] > 0 ? acc[i] * km : 0; if (fusione) { const m = Float32Array.from(fusione); for (let j = N - 1; j >= 0; j--) { const i = ord[j]; if (!m[i]) continue; if (z[i] > 0) area[i] += m[i]; if (dir[i] >= 0) m[dir[i]] += m[i]; } }
+    for (let i = 0; i < N; i++) if (z[i] > 0 && area[i] >= min) canale[i] = 1;
     for (let j = N - 1; j >= 0; j--) { const i = ord[j]; if (!canale[i]) continue; ordine[i] = piu[i] ? piu[i] + (quanti[i] > 1 ? 1 : 0) : 1; const r = dir[i]; if (r < 0) continue; if (ordine[i] > piu[r]) { piu[r] = ordine[i]; quanti[r] = 1; } else if (ordine[i] === piu[r]) quanti[r]++; }
     const lung = new Float32Array(N), sorg = new Int32Array(N).fill(-1); for (let j = N - 1; j >= 0; j--) { const i = ord[j]; if (!canale[i]) continue; if (sorg[i] < 0) sorg[i] = i; const r = dir[i]; if (r >= 0 && canale[r] && lung[i] + 1 > lung[r]) { lung[r] = lung[i] + 1; sorg[r] = sorg[i]; } }
     const S = [], ha = new Uint8Array(N); for (let i = 0; i < N; i++) if (canale[i] && dir[i] >= 0) ha[dir[i]] = 1; for (let i = 0; i < N; i++) if (canale[i] && !ha[i]) S.push(i);

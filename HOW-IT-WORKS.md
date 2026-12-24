@@ -1,0 +1,115 @@
+# 🌍 How it works, without the maths
+
+Most map generators stack layers of digital static, called *noise*, to make lumpy hills. This one uses noise only to decide **where the earth pushes up** and **how hard the rock is**. Everything else, the valleys, ridges, rivers, roads and towns, is grown by simulating nature and people.
+
+> 🏔️ [Sculpting the land](#1-sculpting-the-land) → 🏜️ [Different landscapes](#2-different-landscapes-same-physics) → 🛣️ [Roads and towns](#3-building-roads-and-towns) → 🔍 [Keeping it honest](#4-keeping-it-honest)
+>
+> Want the formulas? They are in [MATH.md](MATH.md).
+
+---
+
+## 1. Sculpting the land
+
+![A mountain range rising while rivers cut it](examples/gen_1_land.gif)
+
+### ⚔️ Rivers against mountains
+
+Two forces play tug-of-war:
+
+| Force | What it does |
+|---|---|
+| ⬆️ **Uplift** | pushes the ground up and builds the ranges |
+| 💧 **Erosion** | flowing water carves it back down |
+
+The more water gathers in a spot, the more power it has to cut the rock. That is why mountain streams are steep and narrow, while rivers near the sea are wide and flat.
+
+### 🧭 Finding the way to the sea
+
+Before water can carve anything, it needs to know where to go:
+
+1. The system starts at the sea and works upward, filling every trapped puddle, so each drop of rain has a clear path downhill.
+2. Each spot looks at its 8 neighbours and sends its water down the steepest drop.
+3. Following those paths tells how much land drains into each spot, and so the size of every stream and river.
+
+### ⚡ Working fast, looking natural
+
+- **Smart shortcuts.** Instead of tiny time steps that take forever, a clever method jumps ahead in big leaps and stays stable.
+- **Big picture first.** The main valleys are carved on a rough map. Then the map gets finer and the water runs again, to carve the small gullies.
+- **Hiding the grid.** Computer maps are made of squares, which can make ridges look too straight. Every point is nudged a little at random, so rivers and ridges bend naturally.
+- **Landslides and creep.** A slope that is too steep slides until it rests at a natural angle. A gentle smoothing then rounds the sharpest edges, as slow-moving soil does over centuries.
+
+---
+
+## 2. Different landscapes, same physics
+
+![A canyon forming](examples/how_canyon.gif)
+
+Every type of land uses the same water-carving engine, with a few rules of its own:
+
+| Land | What makes it special |
+|---|---|
+| 🌾 **Valley floors** | rivers carve slightly curved floors that widen as the river grows |
+| 🌿 **Hills** | extra soil smoothing makes broad, rolling slopes; sometimes sediment buries the low ground and a few lone hills poke through |
+| 🏖️ **Coasts** | a full landscape is carved first and flooded later, so bays are drowned valleys; shallow corners fill in and become beaches |
+| 🏝️ **Islands** | the peaks of a flooded landscape, or young volcanic cones with craters that rain has hardly touched |
+| 🧊 **Fjords** | ice widens the river valleys into deep **U shapes**, with sharp ridges where two glaciers meet; then the sea moves in |
+| 🏜️ **Canyons** | a hard, flat plateau is sliced by one big river; layers of hard and soft rock make matching cliffs and ledges on both sides |
+| 〰️ **Meanders** | big lowland rivers swing in lazy S-curves across the plains |
+| 🏔️ **High mountains** | glaciers carve round-bottomed beds and feed the rivers with melt water, frost cracks the rock into walls and clefts, and loose scree piles up below |
+
+![Glaciers and frost carving the high mountains](examples/gen_2_refine.gif)
+
+---
+
+## 3. Building roads and towns
+
+Turn on **Roads and towns** and the map does not scatter houses at random. It follows basic geography and economics.
+
+### 📍 Where people settle
+
+Every spot gets a score for how good it is to live there. Flat, low ground near a river or the coast scores highest, with a bonus for hilltops. The best spot becomes the largest town, the next best the second, and so on: a few big centres and many small villages.
+
+### 🛣️ Deciding what to build
+
+![Roads laid from the busiest to the smallest](examples/gen_3_roads.gif)
+
+Traffic between two towns depends on how big they are and how far apart. The system then plans like an engineer with a budget:
+
+| 💰 What it costs | ⏱️ What it saves |
+|---|---|
+| flat ground is cheap, bridges and tunnels are dear | fuel, wear and the time of every driver, over 30 years |
+
+So a quiet lane winds around a hill to stay cheap, while a busy motorway goes straight through it in a tunnel. Then the height of the road is worked out along the way, so it neither bumps over every dip nor floats across the valley. Wherever a road meets a river, there is a bridge.
+
+### 🔀 Junctions and streets
+
+- Ordinary roads bend to meet at right angles, with rounded corners.
+- Motorways never get a simple crossroads. Where there is flat room they get a real interchange, with a bridge, roundabouts and ramps.
+- Town streets grow outwards 10 metres at a time. They follow the slope, the main road and the streets already there, and stop at water, houses or cliffs.
+
+### 🏘️ Town zones and farms
+
+![A town growing along its roads, then the fields](examples/gen_4_buildings.gif)
+
+| Where | What you find |
+|---|---|
+| 🏛️ **Centre** | dense old streets, squares, schools and parks |
+| 🏭 **Outskirts** | industry, on flat ground near main roads and junctions |
+| 🚜 **Countryside** | a patchwork of fields where it is flat, woods where it is steep |
+
+---
+
+## 4. Keeping it honest
+
+The maps are not just judged by eye. Generated worlds and real places, including Italian towns and mountain motorways, are measured side by side: slopes, river curves, dead ends, share of bridges, density of buildings.
+
+**A few known quirks**
+
+- Generated rivers are a little too steep near the top and too flat near the bottom.
+- Canyon walls look a little more ragged than real ones.
+- Real countryside is full of lone houses and tiny hamlets. Generated maps are still too tidy outside the towns.
+- The flowing water in the viewer is simplified, so that it moves smoothly in real time. It never changes the map.
+
+---
+
+➡️ **Next:** [try it](https://kingpaic.github.io/realistic-terrain-js/) · [use the viewer](VIEWER.md) · [read the maths](MATH.md)

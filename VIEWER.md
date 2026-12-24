@@ -1,0 +1,28 @@
+# How to use the viewer
+
+Open `index.html`, or the [online version](https://kingpaic.github.io/realistic-terrain-js/). Nothing to install.
+
+1. Choose a **type** and a **size**, and a **seed**: the same number always gives the same map.
+2. Tick **Roads and towns** if you want them, then generate.
+3. Drag the bar at the bottom, or press **Play**, to see how the map took shape. **Rain** shows where water gathers.
+4. Change the view to see the relief, the heightmap, the rivers or the road graph.
+5. Use the buttons to download the heightmap, water map, picture, 3D model or road graph.
+
+| To | Do this |
+|---|---|
+| Turn and tilt | drag, or `Q` `E` and `R` `F` |
+| Move | right-drag, Shift+drag, or `W` `A` `S` `D` after clicking the map |
+| Zoom | mouse wheel |
+| Drive | **Drive**, choose from and to, **Start**. `W` faster, `S` slower. **Driver's view** changes seat |
+| Walk | drag the orange figure onto the map. `W` `A` `S` `D` walk, Shift run, Space jump, mouse to look |
+| Leave the car or the walk | Esc, or **Leave** |
+
+Driving and walking work on maps up to 100 km; on 1000 km maps roads and towns are symbols.
+
+## What you are looking at
+
+Press Play and rain falls on the land while it takes shape: a shallow water simulation on the graphics card shows where the water gathers, brown where it cuts hardest. It is there to look at and never changes the map. The Rain button does the same on any single step.
+
+The sea, lakes and rivers have a moving surface: ripples, the sky and the surrounding mountains mirrored in them, colour that darkens away from the shore, and foam on the shore of the small maps. Rivers run downstream, with white water where the bed is steep. The map has no sea floor, so that depth is guessed from the distance to land. Untick Moving water to save power; it also stops by itself on a slow graphics card.
+
+The bar shows real stages of the generator: every erosion step is an actual one, while the frames between one later stage and the next (canyon walls, ice, sea, beaches) are blended.
