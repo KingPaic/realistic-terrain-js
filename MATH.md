@@ -174,7 +174,7 @@ The traffic decides the class of the road, and the class decides the rest:
 
 The radius is what the search aims for: a turn costs as the square of its angle. On hard ground some curves come out tighter.
 
-The search moves on a 50 m grid with many directions and long jumps for bridges and tunnels (Galin and others, 2010). Lines are then smoothed and slid sideways onto the slope at the height the grade allows. Cuts are 1 in 1.2, banks 1 in 2.
+The search moves on a 50 m grid with many directions and long jumps for bridges and tunnels (Galin and others, 2010). A long bridge or tunnel also needs enough traffic: the longest one allowed on an ordinary road grows with the square root of the vehicles, up to 12,000 a day. No ordinary road may cross a town in a cut deeper than 3 m without paying dearly for it, nor bridge more than 450 m of open sea: there people take a ferry or go around. Lines are then smoothed and slid sideways onto the slope at the height the grade allows. Cuts are 1 in 1.2, banks 1 in 2.
 
 **Junctions.** An ordinary road bends to meet the other at a right angle, with rounded corners. A motorway is never joined on the level: where 290 m each way are on the ground and gentle, it gets a diamond interchange, two roundabouts on either side, a bridge between them and four ramps. Where no such place exists there is no interchange. Other roads pass 7.5 m above it (5.6 m close to a junction). Piers are left out where they would stand on a road below, and tunnel mouths are short galleries covered with earth.
 
@@ -230,6 +230,7 @@ Real land use in the picture: © OpenStreetMap contributors (ODbL) and ESA World
 | Houses per hectare around a house | 2 to 6 | 5 to 11 |
 | Local roads: grade | 4 to 7% | 5 to 10% |
 | Local roads on bridges | 0.2 to 0.9% | 0.9 to 2.7% |
+| Main roads on a crowded mountain map, on bridges | | 9%, longest 514 m (it was 21%, 1205 m) |
 | Mountain motorway on bridges and in tunnels | 58% (one stretch, Bologna to Florence) | 35 to 91%, more bridges and fewer tunnels |
 
 **Assumptions, not measurements:** *k*, the traffic at which a road changes class, the discount rate of 3%, 1.4 people per vehicle, 0.25 euros per km and most unit costs. The value of time, 14.72 euros per hour, is from the 2022 guidelines of the Italian transport ministry. At 100 km roads, tunnels and houses are laid finer than the 111 m grid, each building stands for 4 to 13 people, and more when a map would pass 36,000 buildings. At 1000 km towns and road widths are drawn 8 times larger than life, or they could not be seen: one building stands for a block of about 80 m. A smooth random field makes some ground up to about twice as costly there, so that long roads bend.
@@ -244,12 +245,26 @@ Sources: E. Galin and others, [*Procedural Generation of Roads*](https://perso.l
 Rivers alone give smooth, sharp-ridged slopes. Above a height $h_0$ (54% of the highest point) frost and ice take over, in `src/crags.js`. With $E$ the height left above $h_0$ and $u=(h-h_0)/E$:
 
 1. **Ice.** Every cell above the snow line adds ice, every cell below it melts some: $Q_{down}=\max(0,\,Q+a)$ with $a=A_{cell}$ above the line and $a=-5A_{cell}(h_{line}-h)/0.3E$ below. Cells are visited from the highest down. Where ice flows it digs a round-bottomed bed of width $170\,Q^{0.33}$ m and depth up to $95\,Q^{0.3}$ m.
-2. **Melt water.** Where the ice ends, its water is added to the upstream area used for the rivers. That is why streams begin at the snout of a glacier.
+   The bed always goes down towards the end, the tongue gets thinner before it stops, and every hollow without a way out is filled up to its rim: ice leaves no pits.
+2. **Melt water.** Where the ice ends, its water is added to the upstream area used for the rivers. The streams it feeds come to light at the foot of the rock, not among the walls, and side streams shorter than 600 m are left out.
 3. **Walls.** The rise $E\,w(u)$ is zero at the foot, grows as $(u-0.12)^2$, then goes on straight. This stands the faces up. Rock splits along joints, so the plane is cut into cells around random points: each block gets its own height, and the borders between blocks are deep clefts.
 4. **Scree.** From the foot of each wall a cone spreads downhill at the angle of rest, $z=\max_i(z_i-0.66\,d_i)$, larger below the clefts.
 5. **Cover.** Woods stop at about 0.8 $h_0$, then pasture, scree and rock. Snow needs height, a hollow or a north face, and slides off steep ground.
 
 Land well below $h_0$ is not touched: `node test.js high` checks it.
+
+**How high the walls are.** Measured on real 25 m elevation data, on the upper 40% of each map:
+
+| | Dolomites (Sella) | Alps (Valtellina) | Generated, three seeds |
+|---|---|---|---|
+| Steeper than 45° | 21% | 7% | 22 to 29% |
+| Middle slope | 30° | 32° | 37 to 39° |
+| Height above the 375 m around, 1 point in 100 | 86 m | 53 m | 78 to 86 m |
+| Local tops per km² | 18 | 7 | 53 to 79 |
+
+Walls and towers were lowered by 40 to 50% to match the first and third row. **The gap:** the generated ranges still have too many small tops, and the middle slope is a little steep.
+
+**Rock.** Where frost has broken the ground it is bare rock, down to the foot. *Broken* is measured by the bend of the ground, $|z_{i+d}+z_{i-d}-2z_i|/2d$, averaged over the neighbours. A smooth ridge keeps its grass.
 
 ## The height of a road along its way
 

@@ -3,7 +3,7 @@
 Open `index.html`, or the [online version](https://kingpaic.github.io/realistic-terrain-js/). Nothing to install.
 
 1. Choose a **type** and a **size**, and a **seed**: the same number always gives the same map.
-2. Tick **Roads and towns** if you want them, then generate.
+2. Under **Roads and towns** choose none, few, normal or many, then generate.
 3. Drag the bar at the bottom, or press **Play**, to see how the map took shape. **Rain** shows where water gathers.
 4. Change the view to see the relief, the heightmap, the rivers or the road graph.
 5. Use the buttons to download the heightmap, water map, picture, 3D model or road graph.
