@@ -58,6 +58,20 @@ Types: `mountains`, `hills`, `coast`, `continent`, `pangea`, `islands`, `fjords`
 
 Sizes: `S` 5 km, `M` 10 km, `L` 15 km, `100km` (110 m cells) and `1000km` (1 km cells). Every type exists at every size. On the two big sizes the map holds the whole story: rivers start in the mountains that feed them and cross the map to the sea, islands come in groups of different kinds, atolls follow a chain from the tall young volcano to the bare coral ring.
 
+### Roads and towns
+
+![A town with streets, houses and bridges](examples/people_town.jpg)
+
+![A motorway viaduct in the hills](examples/people_viaduct.jpg)
+
+![A motorway interchange](examples/people_interchange.jpg)
+
+Cities and roads on a 1000 km map:
+
+![Cities and roads on a 1000 km map](examples/people_1000km.jpg)
+
+Tick **Roads and towns** in the viewer, or add `--people`, and the finished map gets roads, bridges, tunnels, towns and villages. It is off by default and never changes the map underneath, apart from the cuts and banks of the roads. `--traffic 0.3`, `1` or `4` sets how busy the place is, and `--density 0.4`, `1` or `5` how many towns there are: with little traffic the roads go round the hills, with a lot a motorway with viaducts and tunnels pays for itself. The `.glb` and the pictures include them, the `.json` lists them. How it decides, and how it compares with real places: [MATH.md](MATH.md#roads-and-towns).
+
 ## From code
 
 ```js
@@ -81,6 +95,8 @@ At its heart is one equation: land rises at speed $U$, and rivers cut it faster 
 [MATH.md](MATH.md) explains it in full: how it is solved, the landslides, glaciers, canyon layers and meanders, and what is still off.
 
 Press Play and rain falls on the land while it takes shape: a shallow water simulation on the graphics card shows where the water gathers, brown where it cuts hardest. It is there to look at and never changes the map. The Rain button does the same on any single step.
+
+The sea, lakes and rivers have a moving surface: ripples, the sky and the surrounding mountains mirrored in them, colour that darkens away from the shore, and foam on the shore of the small maps. Rivers run downstream, with white water where the bed is steep. The map has no sea floor, so that depth is guessed from the distance to land. Untick Moving water to save power; it also stops by itself on a slow graphics card.
 
 The animations at the top, and the bar in the viewer, show real stages of the generator: every erosion step is an actual one, while the frames between one later stage and the next (canyon walls, ice, sea, beaches) are blended.
 
@@ -125,6 +141,7 @@ The real places are few for each type (2 to 5), so the ranges are narrow and onl
 - The sea floor is a plain smooth ramp.
 - Close to the camera the viewer smooths the surface and adds a fine grain, a few tiles at a time. This is only for looking: the files keep the original cells.
 - With `--plains`, and for islands and fjords at 100 km and above, an older and less realistic model is used. `hills` and `coast` ignore `--plains` and exist only up to `L`.
+- Roads and towns copy Italian hill country. Towns are denser than the real ones measured, and mountain motorways use more viaducts and fewer tunnels. They make an M map take about 5 to 20 s in total. A 100 or 1000 km map with houses takes from half a minute to a minute; the viewer works in the background and stays usable. At 1000 km towns and roads are drawn 8 times larger than life, so one building stands for a whole block, and there are no tunnels.
 - Rivers are still too steep at the top and too flat at the bottom.
 - An `L` map takes about 3 to 10 s, the big sizes 10 to 40 s.
 

@@ -1,7 +1,7 @@
 // realistic-terrain-js: public API.
 (function (root) {
   'use strict';
-  const node = typeof module !== 'undefined' && module.exports, core = node ? require('./core.js') : root.creaRilievo, ex = node ? require('./export.js') : root.TerrainExport, soil = node ? require('./ground.js') : root.TerrainGround;
+  const node = typeof module !== 'undefined' && module.exports, core = node ? require('./core.js') : root.creaRilievo, ex = node ? require('./export.js') : root.TerrainExport, soil = node ? require('./ground.js') : root.TerrainGround, human = node ? require('./people.js') : root.TerrainPeople;
   const TYPES = { mountains: 'catena', hills: 'colline', coast: 'costa', continent: 'continente', pangea: 'pangea', islands: 'isole', fjords: 'fiordi', canyon: 'canyon', atoll: 'atollo', amazon: 'amazzonia', word: 'scritta' };
   // columns, rows, metres per cell
   const SIZES = { S: [201, 133, 25], M: [401, 265, 25], L: [601, 397, 25], '100km': [901, 595, 1000 / 9], '1000km': [1001, 661, 1000] };
@@ -36,10 +36,11 @@
     return { see, film };
   }
   // The rivers of a step, worked out only when asked for
-  const stepRivers = s => s.rivers || (s.rivers = core.fiumi(s.heights, s.width, s.height, s.cellSize, 640 * s.cellSize * s.cellSize / 1e6).fiumi.map(r => ({ order: r.ordine, points: r.punti })));
-  /** generateTerrain({ type, seed, size ('S' | 'M' | 'L' | '100km' | '1000km') | width+height, cellSize, word, plains, riverArea, steps })
+  const stepRivers = s => s.rivers || (s.rivers = core.fiumi(s.heights, s.width, s.height, s.cellSize, 160 * s.cellSize * s.cellSize / 1e6).fiumi.map(r => ({ order: r.ordine, points: r.punti })));
+  /** generateTerrain({ type, seed, size ('S' | 'M' | 'L' | '100km' | '1000km') | width+height, cellSize, word, plains, riverArea, steps, people, traffic, density })
    *  -> { type, seed, width, height, cellSize, heights: Float32Array (metres, sea <= 0, row by row from the top left),
    *       maxHeight, landShare, stretch (how much flatter than a 10 km map: multiply heights by it for a similar look), rivers: [{ order, points: [[x, y, upstreamKm2, metres], ...] }], flow: Float32Array (upstream km2 per cell),
+   *       people (only with people: true, off by default): roads, bridges, tunnels and towns built on the finished map, see src/people.js; heights then include their cuts and terraces, natural keeps the untouched ground,
    *       steps (only with steps: true): how the map took shape, [{ label, width, height, cellSize, heights }, ...] } */
   function generateTerrain(o) {
     o = Object.assign({ type: 'mountains', seed: 1, size: 'M', plains: false }, o);
@@ -50,12 +51,12 @@
     // big maps: the highest point gets a real height for that scale, 80 to 100% of the maximum depending on the seed
     const up = !big ? 1 : (big.top[o.type] || big.top.other) * (0.8 + 0.2 * Math.abs(seed * 0.618034 % 1)) / ((hi - 0.43) / 0.57 * 650);
     const z = new Float32Array(e.length); let max = 0, land = 0; for (let i = 0; i < z.length; i++) { z[i] = e[i] > 0.43 ? (e[i] - 0.43) / 0.57 * 650 * up : Math.min(-0.5, (e[i] - 0.43) / 0.43 * 120); if (z[i] > max) max = z[i]; if (z[i] > 0) land++; }
-    const f = core.fiumi(z, W, H, C, o.riverArea || 640 * C * C / 1e6);
+    const f = core.fiumi(z, W, H, C, o.riverArea || 160 * C * C / 1e6);
     const out = { type: o.type, seed, width: W, height: H, cellSize: C, heights: z, maxHeight: max, stretch: C / 25 / up, landShare: land / z.length, rivers: f.fiumi.map(r => ({ order: r.ordine, points: r.punti })), flow: f.area }; const rk = core.roccia();
     if (rk) { const q = out.hardness = new Float32Array(W * H), s = G / rk.dx; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const X = Math.max(0, Math.min(rk.w - 1.001, (rk.w - 1) / 2 + (x - (W - 1) / 2) * s)), Y = Math.max(0, Math.min(rk.h - 1.001, (rk.h - 1) / 2 + (y - (H - 1) / 2) * s)), i = (Y | 0) * rk.w + (X | 0), u = X % 1, v = Y % 1; q[y * W + x] = -Math.log(Math.max(1e-6, (rk.k[i] * (1 - u) + rk.k[i + 1] * u) * (1 - v) + (rk.k[i + rk.w] * (1 - u) + rk.k[i + rk.w + 1] * u) * v) / 0.02); } }   // 0 = average rock, above = harder
     Object.assign(out, soil.ground(out));
-    if (rec) out.steps = rec.film(z, up, C, max); return out;
+    if (rec) out.steps = rec.film(z, up, C, max); if (o.people) human.settle(out, { traffic: +o.traffic || 1, density: +o.density || 1 }); return out;
   }
-  const api = Object.assign({ generateTerrain, stepRivers, TYPES: Object.keys(TYPES), SIZES, ROCKS: soil.ROCKS }, ex);
+  const api = Object.assign({ generateTerrain, stepRivers, TYPES: Object.keys(TYPES), SIZES, ROCKS: soil.ROCKS, settle: human.settle, shapes: human.shapes, ROADS: human.KINDS }, ex);
   if (node) module.exports = api; root.RealisticTerrain = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

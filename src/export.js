@@ -30,8 +30,15 @@
   const PAL = { land: [[0, 112, 142, 86], [.12, 134, 150, 92], [.4, 150, 136, 98], [.7, 142, 128, 114], [1, 238, 238, 240]], amazon: [[0, 92, 128, 70], [.12, 62, 108, 54], [1, 86, 124, 62]], canyon: [[0, 150, 140, 92], [.25, 186, 128, 84], [.55, 200, 142, 96], [.8, 214, 172, 124], [1, 232, 206, 164]] };
   const colour = (t, h) => { const st = PAL[t.type] || PAL.land, q = h / t.maxHeight; let k = 1; while (k < st.length - 1 && q > st[k][0]) k++; const a = st[k - 1], b = st[k], w = Math.max(0, Math.min(1, (q - a[0]) / (b[0] - a[0]))); return [1, 2, 3].map(j => a[j] + (b[j] - a[j]) * w); };
   // rounds the cell-by-cell steps of a river, for drawing only
-  const soft = p => p.map((q, k) => { let x = 0, y = 0, n = 0; const m = Math.min(3, k, p.length - 1 - k); for (let j = -m; j <= m; j++) { x += p[k + j][0]; y += p[k + j][1]; n++; } return [x / n, y / n, q[2], q[3]]; });
   // RGB pixels. style: 'relief' (coloured, shaded, with rivers), 'grey' (heightmap), 'rivers' (network on grey), 'sheet' (relief above grey)
+  // The rivers as they are drawn: smooth lines, each side stream joined to the line of the river it runs into. The viewer, the pictures, the roads
+  // and the houses all use these, so nobody builds where water is drawn. width: metres, 0 where the stream is too small to draw
+  function riverLines(t) {
+    if (t.lines && t.lines.of === t.rivers) return t.lines; const C = t.cellSize, u = C * C / 625, rs = t.rivers || [], owner = new Map(), L = rs.map(r => { const p = r.points, n = p.length; return p.map((v, i) => { const s = Math.min(4, i, n - 1 - i); let X = 0, Y = 0; for (let j = -s; j <= s; j++) { X += p[i + j][0]; Y += p[i + j][1]; } return [X / (2 * s + 1), Y / (2 * s + 1)]; }); });
+    rs.forEach((r, k) => r.points.forEach((p, i) => { if (i < r.points.length - 1) { const q = p[1] * t.width + p[0]; if (!owner.has(q)) owner.set(q, [k, i]); } })); const done = [], fix = (k, deep) => { if (done[k]) return; done[k] = 1; const p = rs[k].points, l = L[k], n = p.length, e = p[n - 1], o = owner.get(e[1] * t.width + e[0]); if (!o || o[0] === k || deep > 200) return; fix(o[0], deep + 1); const T = L[o[0]], q = T[Math.min(T.length - 1, o[1] + 1)], dx = q[0] - l[n - 1][0], dy = q[1] - l[n - 1][1], m = Math.min(n - 1, 8); for (let j = 0; j <= m; j++) { const f = (1 - j / (m + 1)) ** 1.5; l[n - 1 - j][0] += dx * f; l[n - 1 - j][1] += dy * f; } }; for (let k = 0; k < rs.length; k++) fix(k, 0);
+    // points go from the source to the mouth; a side stream keeps its own width where it meets the big one
+    t.lines = rs.map((r, k) => { const p = r.points, n = p.length, join = 1.4 * Math.max(p[Math.max(0, n - 8)][2], p[Math.min(n - 1, 7)][2]); return { points: L[k], width: p.map((q, i) => { const A = Math.min(Math.max(q[2], p[Math.max(0, i - 1)][2]), join); return A < .1 * u ? 0 : Math.max(.42, Math.min(3.6, .95 * Math.pow(A / u, .4))) * .8 * C; }), area: p.map((q, i) => Math.min(Math.max(q[2], p[Math.max(0, i - 1)][2]), join)) }; }); t.lines.of = t.rivers; return t.lines;
+  }
   function render(t, o) {
     o = Object.assign({ style: 'relief', scale: 2, rivers: true }, o);
     if (o.style === 'sheet') { const a = render(t, { ...o, style: 'relief' }), b = render(t, { ...o, style: 'grey' }), d = new Uint8Array(a.data.length * 2); d.set(a.data); d.set(b.data, a.data.length); return { width: a.width, height: a.height * 2, data: d }; }
@@ -45,10 +52,20 @@
     }
     if (o.style === 'rivers' || (o.style === 'relief' && o.rivers)) {
       const u = C * C / 625; const c = o.style === 'rivers' ? [70, 170, 255] : ama && C < 200 ? [116, 104, 78] : [58, 112, 156];
-      for (const r of t.rivers) { const P = soft(r.points); for (let k = 1; k < P.length; k++) { const a = P[k - 1], b = P[k], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) * S * 2), rad = Math.max(0.5, Math.min(2.2, 0.55 * Math.pow(b[2] / u, 0.4)) * S / 2); if (o.style === 'relief' && b[2] < (o.minRiver || 0.8 * u)) continue;
+      for (const r of riverLines(t)) { const P = r.points.map((q, i) => [q[0], q[1], r.area[i]]); for (let k = 1; k < P.length; k++) { const a = P[k - 1], b = P[k], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) * S * 2), rad = Math.max(0.45, Math.min(3.2, 0.85 * Math.pow(b[2] / u, 0.4)) * S / 2); if (o.style === 'relief' && b[2] < (o.minRiver || 0.2 * u)) continue;
         for (let i = 0; i <= n; i++) { const cx = (a[0] + (b[0] - a[0]) * i / n) * S, cy = (a[1] + (b[1] - a[1]) * i / n) * S; for (let y = Math.max(0, Math.ceil(cy - rad)); y <= Math.min(h - 1, cy + rad); y++) for (let x = Math.max(0, Math.ceil(cx - rad)); x <= Math.min(w - 1, cx + rad); x++) if (Math.hypot(x - cx, y - cy) <= rad) d.set(c, (y * w + x) * 3); } } }
     }
+    if (t.people && o.style !== 'grey') works(t, o, d, w, h, S);
     return { width: w, height: h, data: d };
+  }
+  // Roads (bridges light, tunnels dashed) and roofs, drawn over the picture
+  function works(t, o, d, w, h, S) {
+    const C = t.cellSize, P = t.people, dot = (x, y, r, c) => { for (let b = Math.max(0, Math.ceil(y - r)); b <= Math.min(h - 1, y + r); b++) for (let a = Math.max(0, Math.ceil(x - r)); a <= Math.min(w - 1, x + r); a++) if (Math.hypot(a - x, b - y) <= r) d.set(c, (b * w + a) * 3); };
+    const line = (pts, r, c, up) => { let run = 0; for (let k = 1; k < pts.length; k++) { const A = pts[k - 1], B = pts[k], L = Math.hypot(B[0] - A[0], B[1] - A[1]) * S, n = Math.ceil(L * 2) || 1; for (let i = 0; i < n; i++) { run += L / n; if (B[3] === 2 && run % (r * 8) > r * 4) continue; dot((A[0] + (B[0] - A[0]) * i / n) * S, (A[1] + (B[1] - A[1]) * i / n) * S, r, up && B[3] === 1 ? [246, 240, 222] : B[3] === 2 ? [150, 60, 50] : c); } } };
+    const INK = { ramp: [[214, 96, 60], .7], motorway: [[214, 96, 60], 1.5], main: [[232, 178, 84], 1.1], local: [[236, 226, 196], .8], lane: [[206, 194, 160], .6] };
+    for (const s of P.streets) line(s.points, .5, [196, 188, 168]);
+    for (const k of ['lane', 'local', 'main', 'ramp', 'motorway']) for (const r of P.roads) if (r.kind === k) line(r.points, Math.max(.5, INK[k][1] * S / 2), INK[k][0], true);
+    for (const b of P.buildings) dot(b.x * S, b.y * S, Math.max(.6, Math.sqrt(b.width * b.depth) / C * S * .55), [150, 62, 48]);
   }
   function imagePNG(img, deflate) { const { width: w, height: h, data } = img, raw = new Uint8Array((w * 3 + 1) * h); for (let y = 0; y < h; y++) raw.set(data.subarray(y * w * 3, (y + 1) * w * 3), y * (w * 3 + 1) + 1); return png(w, h, 8, 2, raw, deflate); }
 
@@ -57,16 +74,18 @@
     step = Math.max(1, step | 0); const { width: W, height: H, heights: z, cellSize: C } = t, xs = [], ys = []; for (let x = 0; x < W; x += step) xs.push(x); if (xs[xs.length - 1] !== W - 1) xs.push(W - 1); for (let y = 0; y < H; y += step) ys.push(y); if (ys[ys.length - 1] !== H - 1) ys.push(H - 1);
     const w = xs.length, h = ys.length, pos = new Float32Array(w * h * 3), nor = new Float32Array(w * h * 3), col = new Uint8Array(w * h * 4), idx = new Uint32Array((w - 1) * (h - 1) * 6), g = (x, y) => Math.max(0, z[Math.max(0, Math.min(H - 1, y)) * W + Math.max(0, Math.min(W - 1, x))]);
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = j * w + i, x = xs[i], y = ys[j], q = z[y * W + x]; pos[k * 3] = (x - (W - 1) / 2) * C; pos[k * 3 + 1] = Math.max(0, q); pos[k * 3 + 2] = (y - (H - 1) / 2) * C; const a = -(g(x + 1, y) - g(x - 1, y)) / (2 * C), b = -(g(x, y + 1) - g(x, y - 1)) / (2 * C), n = Math.hypot(a, b, 1); nor[k * 3] = a / n; nor[k * 3 + 1] = 1 / n; nor[k * 3 + 2] = b / n; const o = (y * W + x) * 3, c = q <= 0 ? [44, 92, 136] : t.colour ? [t.colour[o], t.colour[o + 1], t.colour[o + 2]] : colour(t, q); for (let m = 0; m < 3; m++) col[k * 4 + m] = c[m]; col[k * 4 + 3] = 255; }
-    for (const r of t.rivers) for (const p of r.points) if (p[2] >= 0.8 * C * C / 625 && p[0] % step === 0 && p[1] % step === 0) { const k = (p[1] / step) * w + p[0] / step; if (k < w * h) col.set([58, 112, 156], k * 4); }
+    for (const r of t.rivers) for (const p of r.points) if (p[2] >= 0.3 * C * C / 625 && p[0] % step === 0 && p[1] % step === 0) { const k = (p[1] / step) * w + p[0] / step; if (k < w * h) col.set([58, 112, 156], k * 4); }
     let n = 0; for (let j = 0; j < h - 1; j++) for (let i = 0; i < w - 1; i++) { const a = j * w + i; idx[n++] = a; idx[n++] = a + w; idx[n++] = a + 1; idx[n++] = a + 1; idx[n++] = a + w; idx[n++] = a + w + 1; }
     return { positions: pos, normals: nor, colors: col, indices: idx };
   }
   function glb(t, step) {
-    const m = mesh(t, step), B = a => new Uint8Array(a.buffer, a.byteOffset, a.byteLength), bin = join([B(m.positions), B(m.normals), B(m.colors), B(m.indices)]), n = m.positions.length / 3, lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) { const v = m.positions[i * 3 + j]; if (v < lo[j]) lo[j] = v; if (v > hi[j]) hi[j] = v; }
+    const m = mesh(t, step); if (t.people) { const q = (typeof module !== 'undefined' && module.exports ? require('./people.js') : root.TerrainPeople).shapes(t), n = q.positions.length / 4, p = new Float32Array(n * 3), at = m.positions.length / 3; for (let i = 0; i < n; i++) { p[i * 3] = q.positions[i * 4]; p[i * 3 + 1] = q.positions[i * 4 + 1] + q.positions[i * 4 + 3]; p[i * 3 + 2] = q.positions[i * 4 + 2]; }
+      const two = (a, b) => { const c = new a.constructor(a.length + b.length); c.set(a); c.set(b, a.length); return c; }; m.positions = two(m.positions, p); m.normals = two(m.normals, q.normals); m.colors = two(m.colors, q.colors); m.indices = two(m.indices, (t.cellSize > 200 ? q.indices : q.indices.subarray(q.far)).map(i => i + at)); }
+    const B = a => new Uint8Array(a.buffer, a.byteOffset, a.byteLength), bin = join([B(m.positions), B(m.normals), B(m.colors), B(m.indices)]), n = m.positions.length / 3, lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) { const v = m.positions[i * 3 + j]; if (v < lo[j]) lo[j] = v; if (v > hi[j]) hi[j] = v; }
     const o1 = m.positions.byteLength, o2 = o1 + m.normals.byteLength, o3 = o2 + m.colors.byteLength;
     const js = JSON.stringify({ asset: { version: '2.0', generator: 'realistic-terrain-js' }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0, name: 'terrain' }], materials: [{ pbrMetallicRoughness: { metallicFactor: 0, roughnessFactor: 1 } }], meshes: [{ primitives: [{ attributes: { POSITION: 0, NORMAL: 1, COLOR_0: 2 }, indices: 3, material: 0 }] }], buffers: [{ byteLength: bin.length }], bufferViews: [{ buffer: 0, byteOffset: 0, byteLength: o1, target: 34962 }, { buffer: 0, byteOffset: o1, byteLength: o2 - o1, target: 34962 }, { buffer: 0, byteOffset: o2, byteLength: o3 - o2, target: 34962 }, { buffer: 0, byteOffset: o3, byteLength: bin.length - o3, target: 34963 }], accessors: [{ bufferView: 0, componentType: 5126, count: n, type: 'VEC3', min: lo, max: hi }, { bufferView: 1, componentType: 5126, count: n, type: 'VEC3' }, { bufferView: 2, componentType: 5121, normalized: true, count: n, type: 'VEC4' }, { bufferView: 3, componentType: 5125, count: m.indices.length, type: 'SCALAR' }] });
     const j = new TextEncoder().encode(js + ' '.repeat((4 - js.length % 4) % 4)), hd = new Uint8Array(20), v = new DataView(hd.buffer); v.setUint32(0, 0x46546c67, true); v.setUint32(4, 2, true); v.setUint32(8, 28 + j.length + bin.length, true); v.setUint32(12, j.length, true); v.setUint32(16, 0x4e4f534a, true); const h2 = new Uint8Array(8), v2 = new DataView(h2.buffer); v2.setUint32(0, bin.length, true); v2.setUint32(4, 0x004e4942, true); return join([hd, j, h2, bin]);
   }
-  const api = { PAL, heightmapPNG, waterPNG, imagePNG, render, raw16, mesh, glb };
+  const api = { riverLines, PAL, heightmapPNG, waterPNG, imagePNG, render, raw16, mesh, glb };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; root.TerrainExport = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -23,4 +23,8 @@ A small table of shares made by us for 17 real places; it contains no maps. The 
 | Land cover | NASA MODIS MCD12Q1 v6.1, year 2022, through the ORNL DAAC web service. Changed: counted by height band and slope |
 | Heights used for the bands | [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) |
 
+## Roads and towns in src/people.js
+
+No map data is included. The figures quoted in MATH.md were measured by us on roads and buildings © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the Open Database Licence.
+
 Rock densities in `src/ground.js` are typical textbook values, not measurements of those places.
