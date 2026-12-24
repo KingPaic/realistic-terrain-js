@@ -25,6 +25,17 @@ A small table of shares made by us for 17 real places; it contains no maps. The 
 
 ## Roads and towns in src/people.js
 
-No map data is included. The figures quoted in MATH.md were measured by us on roads and buildings © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the Open Database Licence.
+No map data is included. The figures quoted in MATH.md were measured by us on roads, buildings and land use © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the Open Database Licence.
+
+## Fields and woods in src/zones.js
+
+The table of farmland and woods by slope was measured by us in six areas of Italy; it contains no maps.
+
+| Data | Credit |
+|---|---|
+| Land cover | © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed: counted by slope |
+| Slope | [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) |
+
+`examples/zones_comparison.png` shows the land use of four real towns, drawn by us from OpenStreetMap (© OpenStreetMap contributors, ODbL) and ESA WorldCover 2021 (CC BY 4.0).
 
 Rock densities in `src/ground.js` are typical textbook values, not measurements of those places.

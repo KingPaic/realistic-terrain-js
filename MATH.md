@@ -132,7 +132,7 @@ with some noise on both numbers. Each bed is then laid a few metres below the re
 
 Built after the erosion, only when asked for (`people: true`). `src/people.js` keeps the untouched ground in `t.natural`.
 
-![A town between two rivers](examples/people_town.jpg)
+![A country town among fields and woods](examples/people_town.jpg)
 
 **Where people settle.** Every cell gets a score, high on gentle, low ground close to a river or the sea:
 
@@ -163,8 +163,6 @@ The traffic decides the class of the road, and the class decides the rest:
 
 The radius is what the search aims for: a turn costs as the square of its angle. On hard ground some curves come out tighter.
 
-![A motorway viaduct over a river](examples/people_viaduct.jpg)
-
 The search moves on a 50 m grid with many directions and long jumps for bridges and tunnels (Galin and others, 2010). Lines are then smoothed and slid sideways onto the slope at the height the grade allows. Cuts are 1 in 1.2, banks 1 in 2.
 
 **Junctions.** An ordinary road bends to meet the other at a right angle, with rounded corners. A motorway is never joined on the level: where 290 m each way are on the ground and gentle, it gets a diamond interchange, two roundabouts on either side, a bridge between them and four ramps. Where no such place exists there is no interchange. Other roads pass 7.5 m above it (5.6 m close to a junction). Piers are left out where they would stand on a road below, and tunnel mouths are short galleries covered with earth.
@@ -180,6 +178,35 @@ $$\theta = \tfrac14   \mathrm{atan2}\Big(\sum_i w_i \sin 4\theta_i, \sum_i w_i \
 A street stops at water, at a house, where it gets too steep, or where it meets another street. New ones are opened from the centre outward until there is room for everybody.
 
 **Houses.** Houses stand partly on the front, in short uneven groups, and about half behind them, up a drive. Nothing is built within a few metres of the rivers, measured on the same smooth line that is drawn.
+
+**Zones.** The land around and inside the towns follows the logic of a town plan. Who can pay most for being central gets the centre (Alonso, 1964), so uses form rings; the size of the rings grows with the square root of the people (Lemoy and Caruso, 2021). Our unit is
+
+$$r_0 = 7 \sqrt{P} \ \text{metres}$$
+
+which gives about 1.1 km for 25,000 people. The Italian rules for town plans (DM 1444/1968) name the zones: old centre, completed areas, new housing, industry, farmland and services, with at least 18 m² per person for schools, parks, parking and public buildings.
+
+- *Industry* takes flat ground 1 to 2.3 $r_0$ from the centre, near main roads and junctions, in compact estates.
+- *Schools, parks and playing fields* are reserved while the streets are still growing, so they are inside the town and not in what is left over.
+- *Farmland and woods* depend on slope. We measured how much of the ground is farmed or wooded at each slope in six Italian areas 30 km wide. Those areas disagree: on slopes near 15% most of the Marche hills are farmed, most of the Langhe hills are wooded. The table therefore has two ends, and each map gets its own place between them.
+- *Plots* come from a register: districts of about 900 m (a Voronoi diagram), each cut into fields of about 240 by 125 m in its own direction. One plot has one crop. Farms stand along them, about one every 45 hectares.
+
+![An industrial estate between the town and the fields](examples/people_industry.jpg)
+
+Real and generated towns were measured in rings of $r_0$: ten real ones (Correggio, Suzzara, Guastalla, Casalmaggiore, Cesenatico, Mondovì, Lugo, Pontedera, Senigallia, Osimo), of which the last four were kept aside and not used for tuning, and seven generated ones on three maps. Median, with the lowest and highest in brackets:
+
+| Distance from the centre | Ground covered by buildings, real | Generated | Buildings per hectare, real | Generated |
+|---|---|---|---|---|
+| 0 to 0.5 $r_0$ | 23% (18 to 36) | 19% (12 to 23) | 9.0 | 9.6 |
+| 0.5 to 1 | 15% (6 to 21) | 8% (6 to 13) | 5.4 | 3.7 |
+| 1 to 1.5 | 6.6% (2.8 to 13) | 5.3% (1.6 to 10) | 2.0 | 1.9 |
+| 1.5 to 2.2 | 4.4% (2.4 to 6.9) | 0.7% (0.2 to 1.8) | 1.2 | 0.3 |
+| 2.2 to 3 | 2.7% (0.2 to 3.7) | 0.4% (0 to 2.4) | 0.6 | 0.1 |
+
+The estates are 2.15 $r_0$ from the centre, against 1.9 in the real towns; services take 11% of the inner ring, against 13%. **The gap:** real countryside is full of scattered houses, workshops and hamlets, and the generated one has far fewer. Generated towns also have fewer services in the second ring (5% against 14%).
+
+![Land use of four real towns and four generated ones](examples/zones_comparison.png)
+
+Real land use in the picture: © OpenStreetMap contributors (ODbL) and ESA WorldCover 2021 (CC BY 4.0).
 
 **Measured against** four Italian hill and mountain areas and two motorway areas in OpenStreetMap (medians, 10 km maps, a few seeds):
 
@@ -200,7 +227,7 @@ A street stops at water, at a house, where it gets too steep, or where it meets 
 
 ![A city on a 1000 km map](examples/people_1000km_city.jpg)
 
-Sources: E. Galin and others, [*Procedural Generation of Roads*](https://perso.liris.cnrs.fr/egalin/Articles/2010-roads.pdf), 2010, and [*Authoring Hierarchical Road Networks*](https://perso.liris.cnrs.fr/eric.guerin/download/pg2011.pdf), 2011; A. Emilien and others, [*Procedural Generation of Villages on Arbitrary Terrains*](https://perso.liris.cnrs.fr/egalin/Articles/2012-villages.pdf), 2012; R. Louf, P. Jensen, M. Barthelemy, [*Emergence of hierarchy in cost-driven growth of spatial networks*](https://arxiv.org/pdf/1305.3282), 2013; W.-S. Jung and others, [*Gravity model in the Korean highway*](https://arxiv.org/pdf/0710.1274), 2008; M. Barthelemy, A. Flammini, [*Modeling urban street patterns*](https://arxiv.org/pdf/0708.4360), 2008; Italian road design rules, [DM 5/11/2001](https://moodle2.units.it/pluginfile.php/381626/mod_resource/content/1/DM_2001.pdf).
+Sources: E. Galin and others, [*Procedural Generation of Roads*](https://perso.liris.cnrs.fr/egalin/Articles/2010-roads.pdf), 2010, and [*Authoring Hierarchical Road Networks*](https://perso.liris.cnrs.fr/eric.guerin/download/pg2011.pdf), 2011; A. Emilien and others, [*Procedural Generation of Villages on Arbitrary Terrains*](https://perso.liris.cnrs.fr/egalin/Articles/2012-villages.pdf), 2012; R. Louf, P. Jensen, M. Barthelemy, [*Emergence of hierarchy in cost-driven growth of spatial networks*](https://arxiv.org/pdf/1305.3282), 2013; W.-S. Jung and others, [*Gravity model in the Korean highway*](https://arxiv.org/pdf/0710.1274), 2008; M. Barthelemy, A. Flammini, [*Modeling urban street patterns*](https://arxiv.org/pdf/0708.4360), 2008; W. Alonso, *Location and Land Use*, 1964; R. Lemoy, G. Caruso, [*Radial analysis and scaling of urban land use*](https://doi.org/10.1038/s41598-021-01477-y), Scientific Reports, 2021; Y. Parish, P. Müller, *Procedural Modeling of Cities*, 2001; Italian town planning standards, [DM 1444/1968](https://www.gazzettaufficiale.it/eli/id/1968/04/16/1288Q004/sg); Italian road design rules, [DM 5/11/2001](https://moodle2.units.it/pluginfile.php/381626/mod_resource/content/1/DM_2001.pdf).
 
 ## Water in the viewer
 

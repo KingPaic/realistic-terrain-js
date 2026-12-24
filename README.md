@@ -6,27 +6,33 @@ Mountains, valleys and rivers that look real, because water carves them. Plain J
 
 ![A canyon being generated, step by step](examples/how_canyon.gif)
 
-![A 1000 km continent being generated, step by step](examples/how_continent_1000km.gif)
-
-1000 km of Amazon, with rain falling while the land takes shape:
-
-![A 1000 km Amazon basin being generated under the rain](examples/how_amazon_1000km.gif)
-
 ## Pictures
 
-The 3D viewer, with a canyon and with fjords:
+A city on a 100 km map, with its old centre, towers, parks, schools and playing fields:
 
-![A canyon in the 3D viewer](examples/viewer.jpg)
+![A coastal city with an old centre, towers and parks](examples/people_city.jpg)
+
+An industrial estate at the edge of a town, next to the fields:
+
+![An industrial estate between the town and the fields](examples/people_industry.jpg)
+
+A small port:
+
+![A town with a harbour](examples/people_port.jpg)
+
+Fjords, with a village at the mouth of the river:
 
 ![Fjords in the 3D viewer](examples/viewer_fjords.jpg)
 
-A 1000 km Amazon basin, with rivers that meander from the mountains across the plain:
+A 1000 km Amazon basin, where the forest is cleared along the roads:
 
 ![The Amazon type at 1000 km](examples/viewer_amazon_1000km.jpg)
 
-The bar under the map replays its making, and the rain shows where the water runs; here the canyon walls are still retreating:
+A canyon:
 
-![The steps bar](examples/viewer_steps.jpg)
+![A canyon in the 3D viewer](examples/viewer.jpg)
+
+The relief and the heightmap you can export:
 
 ![Mountains: relief and heightmap](examples/mountains_sheet.png)
 
@@ -50,27 +56,23 @@ node bin/terrain.js --type mountains --seed 8 --size L --out out/alps
 
 Types: `mountains`, `hills`, `coast`, `continent`, `pangea`, `islands`, `fjords`, `canyon`, `atoll`, `amazon`, and `word`, which turns each letter into an island:
 
-![A word made of islands](examples/word_sheet.png)
-
-1000 km continent (`--type continent --size 1000km --seed 4`):
-
-![A 1000 km continent](examples/continent_1000km_relief.png)
+![A word made of islands](examples/viewer_word.jpg)
 
 Sizes: `S` 5 km, `M` 10 km, `L` 15 km, `100km` (110 m cells) and `1000km` (1 km cells). Every type exists at every size. On the two big sizes the map holds the whole story: rivers start in the mountains that feed them and cross the map to the sea, islands come in groups of different kinds, atolls follow a chain from the tall young volcano to the bare coral ring.
 
 ### Roads and towns
 
-![A town with streets, houses and bridges](examples/people_town.jpg)
+![A country town among fields and woods](examples/people_town.jpg)
 
-![A motorway viaduct in the hills](examples/people_viaduct.jpg)
+![A motorway interchange among the fields](examples/people_interchange.jpg)
 
-![A motorway interchange](examples/people_interchange.jpg)
+![A farm with greenhouses](examples/people_farm.jpg)
 
 Cities and roads on a 1000 km map:
 
-![Cities and roads on a 1000 km map](examples/people_1000km.jpg)
+![A city on a 1000 km map](examples/people_1000km_city.jpg)
 
-Tick **Roads and towns** in the viewer, or add `--people`, and the finished map gets roads, bridges, tunnels, towns and villages. It is off by default and never changes the map underneath, apart from the cuts and banks of the roads. `--traffic 0.3`, `1` or `4` sets how busy the place is, and `--density 0.4`, `1` or `5` how many towns there are: with little traffic the roads go round the hills, with a lot a motorway with viaducts and tunnels pays for itself. The `.glb` and the pictures include them, the `.json` lists them. How it decides, and how it compares with real places: [MATH.md](MATH.md#roads-and-towns).
+Tick **Roads and towns** in the viewer, or add `--people`, and the finished map gets roads, bridges, tunnels, towns and villages. It is off by default and never changes the map underneath, apart from the cuts and banks of the roads. `--traffic 0.3`, `1` or `4` sets how busy the place is, and `--density 0.4`, `1` or `5` how many towns there are: with little traffic the roads go round the hills, with a lot a motorway with viaducts and tunnels pays for itself. The `.glb` and the pictures include them, the `.json` lists them. The land around them is used too: ploughed fields, vineyards and farms on the plains, woods on the steep ground, industry near the main roads, parks and schools among the houses. How it decides, and how it compares with real places: [MATH.md](MATH.md#roads-and-towns).
 
 ## From code
 
@@ -141,7 +143,7 @@ The real places are few for each type (2 to 5), so the ranges are narrow and onl
 - The sea floor is a plain smooth ramp.
 - Close to the camera the viewer smooths the surface and adds a fine grain, a few tiles at a time. This is only for looking: the files keep the original cells.
 - With `--plains`, and for islands and fjords at 100 km and above, an older and less realistic model is used. `hills` and `coast` ignore `--plains` and exist only up to `L`.
-- Roads and towns copy Italian hill country. Towns are denser than the real ones measured, and mountain motorways use more viaducts and fewer tunnels. They make an M map take about 5 to 20 s in total. A 100 or 1000 km map with houses takes from half a minute to a minute; the viewer works in the background and stays usable. At 1000 km towns and roads are drawn 8 times larger than life, so one building stands for a whole block, and there are no tunnels.
+- Roads and towns copy Italian hill country. The outskirts of towns are emptier than the real ones measured, and mountain motorways use more viaducts and fewer tunnels. They make an M map take about 5 to 20 s in total. A 100 or 1000 km map with houses takes about one to two minutes; the viewer works in the background and stays usable. At 1000 km towns and roads are drawn 8 times larger than life, so one building stands for a whole block, and there are no tunnels.
 - Rivers are still too steep at the top and too flat at the bottom.
 - An `L` map takes about 3 to 10 s, the big sizes 10 to 40 s.
 

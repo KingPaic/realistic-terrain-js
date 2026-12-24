@@ -57,6 +57,6 @@
     Object.assign(out, soil.ground(out));
     if (rec) out.steps = rec.film(z, up, C, max); if (o.people) human.settle(out, { traffic: +o.traffic || 1, density: +o.density || 1 }); return out;
   }
-  const api = Object.assign({ generateTerrain, stepRivers, TYPES: Object.keys(TYPES), SIZES, ROCKS: soil.ROCKS, settle: human.settle, shapes: human.shapes, ROADS: human.KINDS }, ex);
+  const api = Object.assign({ generateTerrain, stepRivers, TYPES: Object.keys(TYPES), SIZES, ROCKS: soil.ROCKS, settle: human.settle, shapes: human.shapes, ZONES: (node ? require('./zones.js') : root.TerrainZones).NAMES, ROADS: human.KINDS }, ex);
   if (node) module.exports = api; root.RealisticTerrain = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
