@@ -69,6 +69,14 @@ Steep slopes slide, valleys get their floors, coasts their beaches. High up, gla
 
 ![The finished range](examples/new_mountains.jpg)
 
+Water stops where the ground lets it. Streams fall from hanging valleys, old glaciers leave lakes behind their moraines, farmers dig ponds, and small streams run half dry. A dam is built only where a large town is near and a short wall closes a deep valley. [How it is decided](MATH.md#lakes-and-waterfalls)
+
+![A waterfall over a wall of rock](examples/new_waterfall.jpg)
+
+| Mountain lake | Dam and its lake | Farm pond |
+|---|---|---|
+| ![A lake between bare rock and snow](examples/new_lake.jpg) | ![A dam across a narrow valley, a village on the shore](examples/new_dam.jpg) | ![A pond among fields and trees](examples/new_pond.jpg) |
+
 Every map has its own climate, to look at in the viewer under **Show → Climate**:
 
 | Rain and snow | Temperature |
@@ -132,7 +140,7 @@ So a quiet lane winds around a hill to stay cheap, while a busy motorway goes st
 
 ## 🏘️ 4. The towns are built
 
-Streets and houses grow from the centre outwards, dense at first and then with gardens. Land is shared out as in a town plan: old centre, housing, industry, services, parks. Fields go on the good flat ground, woods on the slopes.
+Streets and houses grow from the centre outwards, dense at first and then with gardens. Houses are built the way of the place: chalets in the Alps, coloured boards in Norway, earth and flat roofs in the canyon, stilts in Tahiti and the Amazon. Land is shared out as in a town plan: old centre, housing, industry, services, parks. Fields go on the good flat ground, woods on the slopes.
 
 ![A town growing along its roads, then the fields](examples/gen_4_buildings.gif)
 
@@ -152,6 +160,8 @@ Streets and houses grow from the centre outwards, dense at first and then with g
 ## 🚗 5. You go and see it
 
 Drive from town to town, or drop a walker anywhere on the map.
+
+![A fjord village of coloured wooden houses, with a pond](examples/new_houses.jpg)
 
 ![Driving into a generated town](examples/new_ride.gif)
 
@@ -223,6 +233,7 @@ const t = generateTerrain({ type: 'mountains', seed: 8, size: 'M' });
 // t.heights: Float32Array of metres, t.width x t.height, sea <= 0
 // t.rivers:  [{ order, points: [[x, y, upstreamKm2, metres], ...] }]
 // t.flow:    km2 of land draining through each cell
+// t.lakes, t.falls: lakes (kind: 'lake', 'reservoir' or 'pond') and waterfalls; leave them out with lakes: false, falls: false, dams: false
 // t.place: the real place the ground is copied from; t.rock: per cell, index in ROCKS (name, density in t/m3); t.plants: 0 bare to 1 dense; t.colour: rgb
 // with steps: true, t.steps: [{ label, width, height, cellSize, heights }, ...], how the map took shape
 ```
@@ -236,7 +247,7 @@ const t = generateTerrain({ type: 'mountains', seed: 8, size: 'M' });
 - The sea floor is a plain smooth ramp.
 - Close to the camera the viewer smooths the surface and adds a fine grain, a few tiles at a time. This is only for looking: the files keep the original cells.
 - With `--plains`, and for islands and fjords at 100 km and above, an older and less realistic model is used. `hills` and `coast` ignore `--plains` and exist only up to `L`.
-- Roads and towns copy Italian hill country. The outskirts of towns are emptier than the real ones measured. They make an M map take about 5 to 20 s in total. A 100 or 1000 km map with houses takes about one to two minutes; the viewer works in the background and stays usable. At 1000 km towns and roads are drawn 8 times larger than life, so one building stands for a whole block, and there are no tunnels.
+- The plan of roads and towns copies Italian hill country everywhere; only the look of the houses changes with the place. The outskirts of towns are emptier than the real ones measured. They make an M map take about 5 to 20 s in total. A 100 or 1000 km map with houses takes about one to two minutes; the viewer works in the background and stays usable. At 1000 km towns and roads are drawn 8 times larger than life, so one building stands for a whole block, and there are no tunnels.
 - Rivers are still too steep at the top and too flat at the bottom.
 - An `L` map takes about 3 to 10 s, the big sizes 10 to 40 s.
 

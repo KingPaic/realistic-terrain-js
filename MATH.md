@@ -128,6 +128,11 @@ Known misses: rivers are too concave (steep at the top, flat at the bottom), can
 - D. N. Karger and others, *Climatologies at high resolution for the earth's land surface areas*, Scientific Data 4, 2017; data: [CHELSA V2.1](https://www.chelsa-climate.org/datasets/chelsa_climatologies) (CC0)
 - Land cover: NASA MODIS MCD12Q1 v6.1, 2022, via ORNL DAAC
 
+- M. L. Messager and others, [*Global prevalence of non-perennial rivers and streams*](https://www.nature.com/articles/s41586-021-03565-5), Nature, 2021.
+- I. Haviv and others, [*Evolution of vertical knickpoints (waterfalls) with resistant caprock*](https://researchportalplus.anu.edu.au/en/publications/evolution-of-vertical-knickpoints-waterfalls-with-resistant-capro/), Journal of Geophysical Research, 2010.
+- A. S. Goudie, [*Waterfalls: forms, distribution, processes and rates of recession*](https://pressto.amu.edu.pl/index.php/qg/article/view/27731), Quaestiones Geographicae, 2020.
+- Eawag, [*1200 new glacial lakes discovered*](https://www.eawag.ch/en/news-agenda/news-portal/news-detail/1200-new-glacial-lakes-discovered/).
+
 ## Big maps
 
 At 100 km and 1000 km the same erosion law runs on a map with a direction: one side is mountains, the opposite side is the sea or a plain, and the other two sides are divides, so water can only leave from the low side. Plateaus are only cut where the upstream area passes a threshold, which leaves flat tops between the canyons.
@@ -337,7 +342,7 @@ Temperature is close almost everywhere. Rain has the right wet and dry sides, bu
 
 $$F = \frac{s + f}{.42} \qquad \text{places per km}^2 = .015 + .21\,F$$
 
-The size of the largest town grows with $F$ too, and the places go where the soil within 900 m is best. No soil, no fields, few people: a 10 km canyon has about 3 people per km², the Amazon 15, the coast of Cilento 170.
+The size of the largest town grows with $F$ too, and the places go where the soil within 900 m is best. No soil, no fields, few people: a 10 km canyon has about 4 people per km², the Amazon 14, the coast of Cilento 120.
 
 ## Waves and beaches
 
@@ -352,6 +357,45 @@ Code: [src/beaches.js](src/beaches.js). It works on the finished land, where the
 The result is sand on 9 to 42% of the coast on 9 maps of 10 km (fjords almost none). Satellites find 31% of the world's ice-free shores sandy, 22% in Europe (Luijendijk and others, *The State of the World's Beaches*, 2018).
 
 On the 100 km maps beaches only colour the shore, on the 1000 km ones they are left out: a cell is wider than a beach.
+
+## Lakes and waterfalls
+
+![A waterfall over a wall of rock](examples/new_waterfall.jpg)
+
+Code: [src/waters.js](src/waters.js). All of it exists on maps up to 15 km. Where the ground does not ask for it, there is none: many maps have no waterfall and most have no dam.
+
+**Natural lakes.** A lake needs a hollow with a rim. In the mountains a glacier digs the hollow and its moraine is the rim. At every point of a small stream (less than 40 km² of land draining into it) a rim of 2.5 to 10.5 m is tried, and the ground behind it is filled up to that level by a search from cell to cell. The place is dropped if the water would spill over a side. The rest are ranked by
+
+$$\text{score} = \frac{\min(A,\,9)}{(30+w)(4+e)}$$
+
+with $A$ the area in hectares, $w$ the width of the rim and $e$ its height in metres, times 1.5 where ice has been, and a random factor. The best are kept, up to 0.17 per km² in the mountains and 0.05 on the hills. The depth grows away from the shore:
+
+$$d(x) = D\left(1-e^{-0.17\,x/D}\right), \qquad D = .045\sqrt{A_{m^2}}\ \text{, between 3 and 18 m}$$
+
+Lakes of this kind are mostly small in nature too: of the glacial lakes formed in Switzerland since 1850, more than 90% are under one hectare (Eawag, 2021). Ours are 0.5 to 21 hectares, because one cell of the map is already 0.06.
+
+**Dams.** There is one at most, and only if all of this holds:
+
+| Condition | Why |
+|---|---|
+| a town of at least 5,000 people on the map | somebody has to drink the water and pay for the wall |
+| a wall no longer than 200 m, 16 to 46 m high | the valley has to be narrow |
+| a lake of at least 7 hectares, on a river that drains at least 1.5 km² | it has to fill |
+| $V \ge 45 \cdot 0.36\,h^2 w$ | at least 45 m³ of water for each m³ of concrete |
+
+These limits are our choice. In 21 maps tried, two got a dam (187 and 175 m long).
+
+**Ponds.** People dig them for the dry months: beside the fields, and more often on high pastures, where the cattle drink. They are 0.3 to 0.7 hectares, 1.6 to 3.2 m deep, on ground less steep than 9% (15% on pastures), with the earth heaped up around them. Up to 0.16 per km² of field and 0.45 per km² of pasture.
+
+**Waterfalls.** They are born where a side valley hangs above the main one, or where hard rock lies over soft, and then walk upstream, because the falling water digs at the foot of the step (Haviv and others, 2010; Goudie, 2020). So the steps are looked for along the streams: at least 11 m of drop with a slope over 42%, steeper than the bed above it. They are ranked by
+
+$$s = \min(D, 45)\,A^{0.3}\,(1 + \tfrac12 k)\,(1.4 - S_{up})$$
+
+times a factor that prefers short, steep steps, where $D$ is the drop, $A$ the land draining there, $k$ the hardness of the rock (−0.6 to 1) and $S_{up}$ the slope above the lip: a gentle valley above a step is the mark of a hanging valley. The bed is then cut down to the foot, with a niche around it. In the viewer the wall behind the water is a mesh of its own, with banks of rock, blocks and cracks.
+
+**Rivulets.** Most streams are tiny, and 51 to 60% of the length of the world's rivers stops flowing at least one day a year (Messager and others, 2021). So below 2 km² of drained land the water is $2.6\sqrt{A}$ metres wide, above 9 km² it is $6.5\,A^{0.42}$, with a gradual change between. The small ones wind more, and dry out here and there into a bed of stones.
+
+`node test.js waters` checks that the shore holds the water all around, no house or road is in a lake, dams follow the rules above, falls are true steps and rivulets are thin.
 
 ## High mountains
 
@@ -381,6 +425,18 @@ Walls and towers were lowered by 40 to 50% to match the first and third row. **T
 
 **Rock.** Where frost has broken the ground it is bare rock, down to the foot. *Broken* is measured by the bend of the ground, $|z_{i+d}+z_{i-d}-2z_i|/2d$, averaged over the neighbours. A smooth ridge keeps its grass.
 
+## The look of the houses
+
+`src/houses.js`. The town plan only gives each building a rectangle, a height and a use. The look is drawn afterwards from `random(seed of the building)`, so the same map always gets the same houses.
+
+- **Style from the place.** The real place a map is modelled on picks one of 15 ways of building: wooden chalets in the Alps, coloured boards in Norway, flat-roofed earth houses in the canyon, stilts in Tahiti and the Amazon. Each has its own walls, roofs, shapes, windows and eaves. The colours are chosen by eye, not measured.
+- **Shape.** Box, L, T, U, stepped, terraced row, set-back top floor or tower for houses; slab, terrace, arcade or wings for blocks of flats. A shape is only used where it fits in the rectangle.
+- **Windows.** A wall of length *L* gets `round(L / 3.2)` equal bays, and a floor is 3.1 m, so the windows line up on every floor.
+- **Neighbours.** A house is drawn again, up to 6 times, while one within 38 m looks like it.
+- **Centre and edge.** Shops and rows are likely in the centre, gardens and garages outside it.
+
+`node test.js houses` checks that the same seed gives the same houses, the walls stay inside the plot, every home has a door and no two alike stand within 30 m.
+
 ## The height of a road along its way
 
 A road should not follow every bump, nor fly over the valley. Along the chosen route the height at each point is the one that makes the whole road cheapest, found by dynamic programming:
@@ -390,6 +446,14 @@ F_i(z)=c(z-g_i)+\min_{|z-z'|\le s\,\Delta}F_{i-1}(z')
 ```
 
 $g_i$ is the ground, $s$ the steepest grade for that kind of road, and $c$ the price of what is needed there: bank, bridge, cut or tunnel. The heights at both ends and the clearance over rivers are fixed. On one test map, motorway bridges over dry land went from 4.6 km to 0.3 km. Afterwards every piece of road is compared with the rivers, and any piece that touches water becomes a bridge.
+
+**Bends.** After the line is smoothed, a bend tighter than its kind of road allows is opened: the point of the bend is moved towards the middle of its neighbours until the radius is at least
+
+| Lane | Local road | Main road |
+|---|---|---|
+| 18 m | 30 m | 75 m |
+
+On a bridge or a high bank the least radius is 2.6 times larger: nobody builds a hairpin on piers. On six test maps the bends that were too tight went from 4–108 each to 0–6, the ones left all on bridges.
 
 ## The road graph
 

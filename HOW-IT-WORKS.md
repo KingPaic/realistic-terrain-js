@@ -56,6 +56,7 @@ Every type of land uses the same water-carving engine, with a few rules of its o
 | 🏜️ **Canyons** | a hard, flat plateau is sliced by one big river; layers of hard and soft rock make matching cliffs and ledges on both sides |
 | 〰️ **Meanders** | big lowland rivers swing in lazy S-curves across the plains |
 | 🏔️ **High mountains** | glaciers carve round-bottomed beds and feed the rivers with melt water, frost cracks the rock into walls and clefts, and loose scree piles up below |
+| 💧 **Lakes and waterfalls** | old glaciers leave hollows that fill with water; where a side valley hangs above the main one, the stream falls; farmers dig ponds, and only a large town gets a dam |
 
 ![Glaciers and frost carving the high mountains](examples/gen_2_refine.gif)
 
