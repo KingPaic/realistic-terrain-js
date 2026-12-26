@@ -12,6 +12,15 @@ The same number always gives the same land. Plain JavaScript with no dependencie
 
 ![One picture for each type of land, with what shapes it](examples/types.gif)
 
+**What you get**
+
+- A **3D map** to fly over, drive through and walk in, and a view that replays how it formed.
+- **2D maps**: a topographic one with height lines, the roads, the economy, and a heatmap for each kind of data.
+- **Only what you ask for**: one heatmap or one graph, without making the whole map. [See the list](#one-thing-at-a-time)
+- **The whole map in one JavaScript file**, that works alone in a page or in Node. [See how](#the-map-as-a-javascript-file)
+
+![The viewer: types of land on the left, the map, and its history below](examples/viewer.jpg)
+
 > [!WARNING]
 > **Above 15 km the simulation is not that accurate.** Up to 15 km there is one height every 25 m. A 100 km map has one about every 111 m and a 1000 km map one every km, so small valleys, ridges and streets cannot exist there and the shapes are only a rough likeness. For realistic land use sizes `S`, `M` or `L` (5, 10 and 15 km).
 
@@ -24,6 +33,10 @@ The simulation starts from almost flat ground. It rises, rain gathers into river
 A mountain range is a slow race between uplift and rivers:
 
 ![A mountain range rising while rivers cut it](examples/gen_1_land.gif)
+
+In the viewer, press **Play** to see this for any map, chapter by chapter, with the rivers of each moment:
+
+![The history of a map in the viewer, in the middle of the uplift](examples/viewer_steps.jpg)
 
 There are eleven types, the ones in the pictures above. Maps go from 5 km to 1000 km across; the realistic ones are those up to 15 km.
 
@@ -79,7 +92,7 @@ Water stops where the ground lets it. Streams fall from hanging valleys and dig 
 |---|---|---|
 | ![A small lake in the woods, its stream running out under a bridge](examples/new_lake.jpg) | ![A dam across a narrow valley, a village on the shore](examples/new_dam.jpg) | ![A pond among fields and trees](examples/new_pond.jpg) |
 
-Every map has its own climate, to look at in the viewer under **Show → Climate**:
+Every map has its own climate, to look at in the viewer under **View → Maps**:
 
 | Rain and snow | Temperature |
 |---|---|
@@ -122,6 +135,8 @@ The result is a real network, with junctions, lengths, travel times and traffic,
 
 ![The road network as a graph](examples/new_graph.jpg)
 
+Buses then run on these roads, with lines and stops placed as in twelve real towns: a stop about every 280 m, just past a junction, and more lines in larger towns. [How it is decided](MATH.md#buses)
+
 <details>
 <summary><b>💡 How it works: a road is a budget</b></summary>
 
@@ -154,6 +169,10 @@ Streets and houses grow from the centre outwards, dense at first and then with g
 ![Roads first, then a town growing from its centre, then the fields](examples/gen_4_buildings.gif)
 
 ![The finished town among its fields and hills](examples/new_streets.jpg)
+
+A town that grows by a river crosses it, with bridges farther apart where the river is wide:
+
+![A town on both sides of a river](examples/new_river_town.jpg)
 
 Larger towns get a ring road with trees around the old centre, and regular streets outside it:
 
@@ -211,6 +230,16 @@ Drive from town to town, or drop a walker anywhere on the map.
 
 ![Walking in a town](examples/new_walker.jpg)
 
+## 🗺️ 7. You take the data
+
+Every map can be read from above, with the values under the mouse:
+
+![Topographic map with height lines, woods, rivers, roads and names](examples/new_map.jpg)
+
+There are 16 heatmaps. Here temperature, rain, slope, plants, people and rivers of the same land:
+
+![Six maps of the same land: temperature, rain, slope, plants, people, rivers](examples/new_data.jpg)
+
 ## 🔍 Is it realistic?
 
 The measures used for tuning (slopes, spectrum, stream density, valley shape) came from real elevation data. `comparison.html` shows some of those places next to generated maps. A generated map is not a copy of the place: it is an invented one of the same kind. Heights above, shaded relief below; in each pair the real place is on the left.
@@ -235,11 +264,11 @@ How many measures fall inside the range of the real places of that type (typical
 
 | Type | Inside the real range |
 |---|---|
-| `coast` | 14 of 15 |
-| `fjords` | 12 of 15 |
+| `coast` | 12 of 15 |
+| `fjords` | 11 of 15 |
 | `islands` | 11 of 15 |
-| `hills` | 11 of 13 |
-| `canyon` | 10 of 13 |
+| `hills` | 9 of 13 |
+| `canyon` | 9 of 13 |
 
 The real places are few for each type (2 to 5), so the ranges are narrow and only indicative.
 
@@ -265,6 +294,37 @@ Types: `mountains`, `hills`, `coast`, `continent`, `pangea`, `islands`, `fjords`
 
 Sizes: `S` 5 km, `M` 10 km, `L` 15 km, `100km` (110 m cells) and `1000km` (1 km cells). Every type exists at every size.
 
+### One thing at a time
+
+Ask only for what you need. Only that part of the work is done: the rain or the rivers of a map come out about five times sooner than the full map with towns and economy.
+
+```
+node bin/terrain.js --type mountains --seed 12 --want rivers,rain --format geojson,png --out out/alps
+```
+
+| | What | Formats |
+|---|---|---|
+| **Heatmaps** | `height`, `natural` (before people), `slope`, `rock`, `hardness`, `soil`, `water`, `flow`, `temperature`, `rain`, `humidity`, `snow`, `vegetation`, `trees`, `zones` (town plan), `population` | `png`, `png16`, `asc`, `csv`, `json`, `raw` |
+| **Graphs** | `rivers`, `lakes`, `falls`, `roads`, `streets`, `transit` (buses), `towns` (with trade), `buildings`, `resources` | `json`, `geojson`, `csv` |
+| **Whole map** | `model` (3D), `code` (JavaScript) | `glb`, `js` |
+
+`--want heatmaps`, `graphs` or `map` takes a whole group. `--area x0,y0,x1,y1` keeps one piece, in metres from the top left corner; `--every 4` keeps one cell in four; `--wild` leaves people out. `--list` prints everything with its units. Pieces asked for at different times belong to the same map and fit together.
+
+### The map as a JavaScript file
+
+`--want code`, or **Export → JavaScript file** in the viewer, writes one file that needs nothing else:
+
+```js
+const map = require('./alps_code.js');     // in a page: <script src="alps_code.js"></script>, then TerrainMap
+map.at(1200, 800);                         // height in metres, at metres from the top left corner
+map.at(1200, 800, 'vegetation');           // any heatmap
+map.rivers.edges[0].points;                // the graphs: rivers, lakes, roads, transit, towns ...
+const { positions, normals, colors, indices } = map.mesh(2);   // ready for three.js, one cell every 2
+map.recipe;                                // what to give generateTerrain to make this land again
+```
+
+Heights in the file are within 1 cm of the originals on maps up to 15 km, and within a few centimetres on the largest.
+
 ### Roads and towns
 
 Choose how much in the viewer under **Roads and towns** (normal is on from the start), or add `--people` on the command line, and the finished map gets roads, bridges, tunnels, towns and villages. On the command line it is off by default. It never changes the map underneath, apart from the cuts and banks of the roads. `--traffic 0.3`, `1` or `4` sets how busy the place is, and `--density 0.4`, `1` or `5` how many towns there are: with little traffic the roads go round the hills, with a lot a motorway with viaducts and tunnels pays for itself. The `.glb` and the pictures include them, the `.json` lists them. In the viewer an economy is added as well (`economy: true` in code). The land around them is used too: ploughed fields, vineyards and farms on the plains, woods on the steep ground, industry near the main roads, parks and schools among the houses. How it decides, and how it compares with real places: [MATH.md](MATH.md#roads-and-towns).
@@ -280,7 +340,18 @@ const t = generateTerrain({ type: 'mountains', seed: 8, size: 'M' });
 // t.lakes, t.falls: lakes (kind: 'lake', 'reservoir' or 'pond') and waterfalls; leave them out with lakes: false, falls: false, dams: false
 // t.place: the real place the ground is copied from; t.rock: per cell, index in ROCKS (name, density in t/m3); t.plants: 0 bare to 1 dense; t.colour: rgb
 // with people: true, t.people: places, roads, streets, buildings; with economy: true as well, t.economy: who makes what, and the trades
+// t.people.transit: bus lines and stops
 // with steps: true, t.steps: [{ label, width, height, cellSize, heights }, ...], how the map took shape
+```
+
+One thing at a time, from code:
+
+```js
+const T = require('./src/index.js');
+const { layers } = T.request({ type: 'coast', seed: 7, size: 'M', want: ['rain', 'rivers'] });
+layers.rain.data;               // Float32Array, layers.rain.width x layers.rain.height, mm a year
+layers.rivers.edges;            // stretches with length, slope, width and flow
+T.encode(layers.rivers, 'geojson').data;
 ```
 
 ## Limits
@@ -292,9 +363,10 @@ const t = generateTerrain({ type: 'mountains', seed: 8, size: 'M' });
 - The sea floor is a plain smooth ramp.
 - Close to the camera the viewer smooths the surface and adds a fine grain, a few tiles at a time. This is only for looking: the files keep the original cells.
 - With `--plains`, and for islands and fjords at 100 km and above, an older and less realistic model is used. `hills` and `coast` ignore `--plains` and exist only up to `L`.
-- The plan of roads and towns copies Italian hill country everywhere; only the look of the houses changes with the place. The countryside far from towns has fewer buildings than the real one, and a town between two wide rivers does not cross them with its streets. Roads and towns make an M map take about 5 to 20 s in total. A 100 or 1000 km map with houses takes about one to two minutes; the viewer works in the background and stays usable. At 1000 km towns and roads are drawn 8 times larger than life, so one building stands for a whole block, and there are no tunnels.
+- The plan of roads and towns copies Italian hill country everywhere; only the look of the houses changes with the place. Roads and towns make an M map take about 5 to 20 s in total. A 100 or 1000 km map with houses takes about one to two minutes; the viewer works in the background and stays usable. At 1000 km towns and roads are drawn 8 times larger than life, so one building stands for a whole block, and there are no tunnels.
 - The economy shares out work, not money: there are no wages and no transport costs. How good each way of working is, and how rich the deposits are, is our estimate.
-- Rivers are still too steep at the top and too flat at the bottom.
+- Rivers are still a little too steep at the top and too flat at the bottom, and high mountains have more small tops than real ones.
+- Browsers and Node round some mathematical functions differently in the last digit. Between Node and Chrome the ground of the map we compared was identical, but a few houses and jobs differed. To pass on a map exactly, export it instead of sending the seed.
 - An `L` map takes about 3 to 10 s, the big sizes 10 to 40 s.
 
 ## Use it as a Claude skill
@@ -302,6 +374,8 @@ const t = generateTerrain({ type: 'mountains', seed: 8, size: 'M' });
 This folder is also a skill: copy it to `~/.claude/skills/realistic-terrain`.
 
 ## Credits
+
+The figures on roads, buses, bridges and houses were measured on data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL.
 
 The method comes from published work; the code was written from scratch.
 

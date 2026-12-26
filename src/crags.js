@@ -4,7 +4,7 @@
 (function (root) {
   'use strict';
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v, smooth = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
-  const WA = .6, BL = .5, BI = 220;   // height of the walls and of the towers, width of a block in metres: tuned on the Sella (Dolomites) and on Valtellina
+  const WA = .6, BL = .2, BI = 220;   // height of the walls and of the towers, width of a block in metres: tuned on the Sella (Dolomites) and on Valtellina
   const KIND = { mountains: 1, continent: 1, pangea: 1, word: .8, fjords: .55 };
   /** Ice gathers above the snow line, creeps downhill and melts below it. Where it flows it digs: a bowl at the head, then a valley with a round bottom.
       Where it ends its water comes out all at once: that is where the mountain streams begin. on: 255 under ice; melt: water, as km2 of rain */
@@ -35,7 +35,7 @@
     }
     // loose rock does not stay above its angle of rest: from every foot of a wall a cone spreads downhill, larger below the clefts
     const at = (x, y) => o[clamp(y, 0, H - 1) * W + clamp(x, 0, W - 1)], cone = new Float32Array(N).fill(-1e9), rest = .66 / S * C, wall = new Uint8Array(N), scree = new Uint8Array(N), steep = i => { const x = i % W, y = i / W | 0; return Math.hypot(at(x + 1, y) - at(x - 1, y), at(x, y + 1) - at(x, y - 1)) / 2 / C * S; };
-    for (let i = 0; i < N; i++) if (zone[i] > .2 && ice.on[i] < 60 && steep(i) > 1.0) { const x = i % W, y = i / W | 0; let lo = 1e9; for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) lo = Math.min(lo, at(x + a, y + b)); cone[i] = lo + (o[i] - lo) * (.10 + .55 * cleft[i] / 255 + .25 * noise(x / 5, y / 5, 5)); }
+    for (let i = 0; i < N; i++) if (zone[i] > .2 && ice.on[i] < 60 && steep(i) > .75) { const x = i % W, y = i / W | 0; let lo = 1e9; for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) lo = Math.min(lo, at(x + a, y + b)); cone[i] = lo + (o[i] - lo) * (.10 + .55 * cleft[i] / 255 + .25 * noise(x / 5, y / 5, 5)); }
     for (let g = 0; g < 2; g++) { for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; cone[i] = Math.max(cone[i], cone[i - 1] - rest, cone[i - W] - rest, cone[i - W - 1] - rest * 1.414, cone[i - W + 1] - rest * 1.414); } for (let y = H - 2; y > 0; y--) for (let x = W - 2; x > 0; x--) { const i = y * W + x; cone[i] = Math.max(cone[i], cone[i + 1] - rest, cone[i + W] - rest, cone[i + W + 1] - rest * 1.414, cone[i + W - 1] - rest * 1.414); } }
     for (let i = 0; i < N; i++) { if (z[i] <= 0) continue; const add = clamp(cone[i] - o[i], 0, .14 * E); if (add > 0 && z[i] > from - .3 * E) { o[i] += add; scree[i] = 255 * smooth(0, .035 * E, add); } }
     // no pits: ice and loose rock fill every hollow without a way out, up to its lowest rim (sweeps in the four corners' directions)

@@ -1,8 +1,8 @@
 // realistic-terrain-js: public API.
 (function (root) {
   'use strict';
-  const node = typeof module !== 'undefined' && module.exports, core = node ? require('./core.js') : root.creaRilievo, ex = node ? require('./export.js') : root.TerrainExport, soil = node ? require('./ground.js') : root.TerrainGround, human = node ? require('./people.js') : root.TerrainPeople;
-  const TYPES = { mountains: 'catena', hills: 'colline', coast: 'costa', continent: 'continente', pangea: 'pangea', islands: 'isole', fjords: 'fiordi', canyon: 'canyon', atoll: 'atollo', amazon: 'amazzonia', word: 'scritta' };
+  const node = typeof module !== 'undefined' && module.exports, core = node ? require('./core.js') : root.createRelief, forms = node ? require('./landforms.js') : root.TerrainLandforms, ex = node ? require('./export.js') : root.TerrainExport, soil = node ? require('./ground.js') : root.TerrainGround, human = node ? require('./people.js') : root.TerrainPeople;
+  const TYPES = { mountains: 1, hills: 1, coast: 1, continent: 1, pangea: 1, islands: 1, fjords: 1, canyon: 1, atoll: 1, amazon: 1, word: 1 };
   // columns, rows, metres per cell
   const SIZES = { S: [201, 133, 25], M: [401, 265, 25], L: [601, 397, 25], '100km': [901, 595, 1000 / 9], '1000km': [1001, 661, 1000] };
   // Big maps: the erosion runs on 25 m cells, then lengths and heights are stretched. top: height of a full-scale peak, metres
@@ -25,7 +25,7 @@
       const by = {}; for (const s of rest) by[s.name] = s;
       if (by.plateau) {   // canyon: the frames between one stage and the next are made here
         const P = metres(by.plateau.z), Z = metres(by.channels.z), R = metres(by.route.z), a = cell * cell / 1e6; for (let k = 0; k < 3; k++) add(P, LABEL.plateau, []);
-        for (let k = 0; k < 10; k++) add(P, LABEL.route, core.fiumi(R, w, h, cell, a * 240 * Math.pow(200, 1 - k / 9)).fiumi.map(r => ({ order: r.ordine, points: r.punti })));
+        for (let k = 0; k < 10; k++) add(P, LABEL.route, core.rivers(R, w, h, cell, a * 240 * Math.pow(200, 1 - k / 9)).rivers.map(r => ({ order: r.order, points: r.points })));
         for (let k = 1; k <= 14; k++) { const d = max * 1.05 * Math.pow(k / 14, 1.3); add(P.map((v, i) => Math.max(Math.min(v, Z[i]), v - d)), LABEL.channels, []); }
         const D = new Float32Array(w * h).fill(1e9), M = by.channels.mask, go = (i, j, c) => { if (D[j] + c < D[i]) D[i] = D[j] + c; }; for (let i = 0; i < D.length; i++) if (M[i] > 0.3) D[i] = 0;
         for (let g = 0; g < 2; g++) { for (let y = 1; y < h; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; go(i, i - 1, 1); go(i, i - w, 1); go(i, i - w - 1, 1.41); go(i, i - w + 1, 1.41); } for (let y = h - 2; y >= 0; y--) for (let x = w - 2; x > 0; x--) { const i = y * w + x; go(i, i + 1, 1); go(i, i + w, 1); go(i, i + w + 1, 1.41); go(i, i + w - 1, 1.41); } }
@@ -38,7 +38,7 @@
     return { see, film, frost };
   }
   // The rivers of a step, worked out only when asked for
-  const stepRivers = s => s.rivers || (s.rivers = core.fiumi(s.heights, s.width, s.height, s.cellSize, 160 * s.cellSize * s.cellSize / 1e6).fiumi.map(r => ({ order: r.ordine, points: r.punti })));
+  const stepRivers = s => s.rivers || (s.rivers = core.rivers(s.heights, s.width, s.height, s.cellSize, 160 * s.cellSize * s.cellSize / 1e6).rivers.map(r => ({ order: r.order, points: r.points })));
   // Mountain streams, made simple: none on the ice or among the walls, they appear at the foot of the rock; and the shortest side streams are left out
   function tidy(rivers, K, z, W, H, C) {
     const key = p => p[1] * W + p[0], rocky = p => { if (z[key(p)] < .6 * K.from) return false; let m = 0, n = 0; for (let b = -2; b < 3; b++) for (let a = -2; a < 3; a++) { const X = p[0] + a, Y = p[1] + b; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; n++; if (K.wall[Y * W + X] > 90 || K.ice[Y * W + X] > 60) m++; } return m > n * .3; };
@@ -60,25 +60,38 @@
     o = Object.assign({ type: 'mountains', seed: 1, size: 'M', plains: false }, o);
     if (!TYPES[o.type]) throw new Error('Unknown type "' + o.type + '". Use: ' + Object.keys(TYPES).join(', '));
     const s = SIZES[o.size] || SIZES.M, W = o.width | 0 || s[0], H = o.height | 0 || s[1], big = BIG[o.size], C = +o.cellSize || s[2]; if (W < 64 || H < 64 || W * H > 4e6 || !(C > 0)) throw new Error('Size must be 64x64 to 4 million cells, cellSize > 0');
-    const k = TYPES[o.type], opt = { pianure: !!o.plains && !big, grande: big ? big.level : 0 }, G = big ? 25 : C, REGION = { mountains: big && big.level === 1 && 'monti', hills: 'colline', coast: 'costa', fjords: 'fiordi', canyon: 'canyon', amazon: 'amazzonia', islands: 'arcipelago', atoll: 'atollo' }, seed = o.seed | 0, rec = o.steps ? recorder(o.type, W, H, G) : null; if (rec) core.registra(rec.see); core.scorda(); let e; try { e = big && REGION[o.type] ? core.prova.regione(seed, REGION[o.type], W, H, big.level) : k === 'catena' ? core.prova.catena(seed, W, H, G, opt) : k === 'colline' || k === 'costa' ? core.prova[k](seed, W, H, G) : k === 'canyon' && !opt.pianure ? core.prova.canyon(seed, W, H, G) : k === 'isole' && !opt.pianure && !big ? core.prova.arcipelago(seed, W, H, G) : k === 'fiordi' && !opt.pianure && !big ? core.prova.fiordi(seed, W, H, G) : k === 'amazzonia' ? core.prova.amazzonia(seed, W, H, G) : k === 'scritta' ? core.prova.scritta(seed, W, H, G, String(o.word || 'HELLO'), opt) : core(seed, k, W, H, G, opt); } finally { core.registra(null); }
+    const type = o.type, opt = { plains: o.plains && !big ? undefined : false, large: big ? big.level : 0 }, G = big ? 25 : C, seed = o.seed | 0, rec = o.steps ? recorder(type, W, H, G) : null;
+    if (rec) core.record(rec.see); core.forget(); core.exponent(!big && ['mountains', 'hills', 'coast', 'continent', 'pangea', 'islands', 'word'].includes(type) ? .27 : .45);
+    const regional = big && (type === 'mountains' ? big.level === 1 : ['hills', 'coast', 'fjords', 'canyon', 'amazon', 'islands', 'atoll'].includes(type));
+    let e; try {
+      if (regional) e = forms.region(seed, type, W, H, big.level);
+      else if (type === 'mountains') e = core.test.mountainRange(seed, W, H, G, opt);
+      else if (type === 'amazon') e = core.test.amazon(seed, W, H, G);
+      else if (type === 'word') e = core.test.wordMap(seed, W, H, G, String(o.word || 'HELLO'), opt);
+      else if (type === 'hills' || type === 'coast' || ['canyon', 'islands', 'fjords'].includes(type) && !o.plains) e = forms[type](seed, W, H, G);
+      else e = core(seed, type, W, H, G, opt);
+    } finally { core.record(null); }
     let hi = 0; for (const v of e) if (v > hi) hi = v;
     // big maps: the highest point gets a real height for that scale, 80 to 100% of the maximum depending on the seed
     const up = !big ? 1 : (big.top[o.type] || big.top.other) * (0.8 + 0.2 * Math.abs(seed * 0.618034 % 1)) / ((hi - 0.43) / 0.57 * 650);
     const z = new Float32Array(e.length); let max = 0, land = 0; for (let i = 0; i < z.length; i++) { z[i] = e[i] > 0.43 ? (e[i] - 0.43) / 0.57 * 650 * up : Math.min(-0.5, (e[i] - 0.43) / 0.43 * 120); if (z[i] > max) max = z[i]; if (z[i] > 0) land++; }
     const before = rec && Float32Array.from(z), high_ = o.crags === false ? null : (node ? require('./crags.js') : root.TerrainCrags).crags({ type: o.type, seed, width: W, height: H, cellSize: C, heights: z, stretch: C / 25 / up }); if (high_) { max = 0; for (const v of z) if (v > max) max = v; }
-    let f = core.fiumi(z, W, H, C, o.riverArea || 160 * C * C / 1e6, high_ && high_.melt); const frosted = rec && high_ && Float32Array.from(z);
+    let f = core.rivers(z, W, H, C, o.riverArea || 160 * C * C / 1e6, high_ && high_.melt); const frosted = rec && high_ && Float32Array.from(z);
     // the sea works on the finished land: cliffs on the headlands, beaches in the bays; then the rivers find their new mouths
-    const waves = o.beaches === false ? null : (node ? require('./beaches.js') : root.TerrainBeaches).beaches({ type: o.type, seed, width: W, height: H, cellSize: C, heights: z }, f.fiumi.map(r => ({ points: r.punti }))); if (waves && C < 60) { land = 0; for (const v of z) if (v > 0) land++; f = core.fiumi(z, W, H, C, o.riverArea || 160 * C * C / 1e6, high_ && high_.melt); }
+    const waves = o.beaches === false ? null : (node ? require('./beaches.js') : root.TerrainBeaches).beaches({ type: o.type, seed, width: W, height: H, cellSize: C, heights: z }, f.rivers); if (waves && C < 60) { land = 0; for (const v of z) if (v > 0) land++; f = core.rivers(z, W, H, C, o.riverArea || 160 * C * C / 1e6, high_ && high_.melt); }
     // lakes behind the moraines of old glaciers, in the hollows they dug: the rivers find their way across them, then the beds are dug
-    const water = node ? require('./waters.js') : root.TerrainWaters, tarns = o.lakes === false ? null : water.lakes({ type: o.type, seed, width: W, height: H, cellSize: C, heights: z, stretch: C / 25 / up, crags: high_ }, f.fiumi.map(r => ({ points: r.punti }))); if (tarns) f = core.fiumi(z, W, H, C, o.riverArea || 160 * C * C / 1e6, high_ && high_.melt);
-    const out = { type: o.type, seed, width: W, height: H, cellSize: C, heights: z, maxHeight: max, stretch: C / 25 / up, landShare: land / z.length, rivers: f.fiumi.map(r => ({ order: r.ordine, points: r.punti })), flow: f.area }; if (waves) { out.sand = waves.sand; out.cliff = waves.cliff; out.beaches = waves.list; out.sandyCoast = waves.share; } if (high_) { out.crags = high_; out.rivers = tidy(out.rivers, high_, z, W, H, C); for (const r of out.rivers) for (const p of r.points) for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) { const X = p[0] + a, Y = p[1] + b; if (X >= 0 && Y >= 0 && X < W && Y < H) high_.ice[Y * W + X] = 0; } }   // no stream on the ice or among the walls: see tidy
-     const rk = core.roccia();
+    const water = node ? require('./waters.js') : root.TerrainWaters, tarns = o.lakes === false ? null : water.lakes({ type: o.type, seed, width: W, height: H, cellSize: C, heights: z, stretch: C / 25 / up, crags: high_ }, f.rivers); if (tarns) f = core.rivers(z, W, H, C, o.riverArea || 160 * C * C / 1e6, high_ && high_.melt);
+    const out = { type: o.type, seed, width: W, height: H, cellSize: C, heights: z, maxHeight: max, stretch: C / 25 / up, landShare: land / z.length, rivers: f.rivers, flow: f.area }; if (waves) { out.sand = waves.sand; out.cliff = waves.cliff; out.beaches = waves.list; out.sandyCoast = waves.share; } if (high_) { out.crags = high_; out.rivers = tidy(out.rivers, high_, z, W, H, C); for (const r of out.rivers) for (const p of r.points) for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) { const X = p[0] + a, Y = p[1] + b; if (X >= 0 && Y >= 0 && X < W && Y < H) high_.ice[Y * W + X] = 0; } }   // no stream on the ice or among the walls: see tidy
+     const rk = core.rock();
     if (rk) { const q = out.hardness = new Float32Array(W * H), s = G / rk.dx; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const X = Math.max(0, Math.min(rk.w - 1.001, (rk.w - 1) / 2 + (x - (W - 1) / 2) * s)), Y = Math.max(0, Math.min(rk.h - 1.001, (rk.h - 1) / 2 + (y - (H - 1) / 2) * s)), i = (Y | 0) * rk.w + (X | 0), u = X % 1, v = Y % 1; q[y * W + x] = -Math.log(Math.max(1e-6, (rk.k[i] * (1 - u) + rk.k[i + 1] * u) * (1 - v) + (rk.k[i + rk.w] * (1 - u) + rk.k[i + rk.w + 1] * u) * v) / 0.02); } }   // 0 = average rock, above = harder
     if (tarns) water.dig(out, tarns); if (o.falls !== false) water.falls(out); if (tarns || out.falls && out.falls.length) water.wear(out); Object.assign(out, soil.ground(out)); 
     // the works of people on the water: a dam if there is a large town to drink from it and a narrow valley to close, and the ponds of the farms
     if (o.dams === undefined ? o.people : o.dams) { if (human.settle({ ...out }, { density: +o.density || 1, scout: true }).some(p => p.people >= water.CITY)) { const k = water.lakes(out, out.rivers, true); if (k) water.dig(out, k); } water.ponds(out); delete out.lines; }
-    if (rec) { out.steps = rec.film(before, up, C, max); if (high_) rec.frost(out.steps, frosted); if (waves && C < 60) rec.frost(out.steps, z, 'Waves cut the headlands and build the beaches'); } if (o.people) human.settle(out, { traffic: +o.traffic || 1, density: +o.density || 1 }); if (o.people && o.economy) (node ? require('./economy.js') : root.TerrainEconomy).economy(out); return out;
+    if (rec) { out.steps = rec.film(before, up, C, max); if (high_) rec.frost(out.steps, frosted); if (waves && C < 60) rec.frost(out.steps, z, 'Waves cut the headlands and build the beaches'); } out.asked = { type: o.type, seed, ...(o.width || o.height ? { width: W, height: H, cellSize: C } : { size: SIZES[o.size] ? o.size : 'M' }), ...(o.type === 'word' ? { word: String(o.word || 'HELLO') } : {}), ...(o.plains ? { plains: true } : {}), ...(o.riverArea ? { riverArea: o.riverArea } : {}) }; if (o.people) settle(out, o); if (o.people && o.economy) (node ? require('./economy.js') : root.TerrainEconomy).economy(out); return out;
   }
-  const api = Object.assign({ generateTerrain, stepRivers, BIOMES: (node ? require('./biomes.js') : root.TerrainBiomes).BIOMES.map(b => b.name), TYPES: Object.keys(TYPES), SIZES, ROCKS: soil.ROCKS, settle: human.settle, economy: (t, o) => (node ? require('./economy.js') : root.TerrainEconomy).economy(t, o), shapes: human.shapes, NETWORK: node ? require('./network.js') : root.TerrainNetwork, graph: (t, o) => (node ? require('./network.js') : root.TerrainNetwork).graph(t, o), ZONES: (node ? require('./zones.js') : root.TerrainZones).NAMES, ROADS: human.KINDS }, ex);
+  // asked: what was asked for, so that a saved map can say how to make it again
+  function settle(t, o) { const traffic = +(o && o.traffic) || 1, density = +(o && o.density) || 1; Object.assign(t.asked || (t.asked = { type: t.type, seed: t.seed }), { traffic, density }); return human.settle(t, { traffic, density }); }
+  const data = node ? require('./data.js') : root.TerrainData;
+  const api = Object.assign({ generateTerrain, LAYERS: data.LAYERS, request: o => data.request(o, api), layer: data.layer, encode: data.encode, shadeOf: data.shade, stepRivers, BIOMES: (node ? require('./biomes.js') : root.TerrainBiomes).BIOMES.map(b => b.name), TYPES: Object.keys(TYPES), SIZES, ROCKS: soil.ROCKS, settle, toJS: t => (node ? require('./tojs.js') : root.TerrainToJS).toJS(t), economy: (t, o) => (node ? require('./economy.js') : root.TerrainEconomy).economy(t, o), shapes: human.shapes, NETWORK: node ? require('./network.js') : root.TerrainNetwork, graph: (t, o) => (node ? require('./network.js') : root.TerrainNetwork).graph(t, o), ZONES: (node ? require('./zones.js') : root.TerrainZones).NAMES, ROADS: human.KINDS }, ex);
   if (node) module.exports = api; root.RealisticTerrain = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

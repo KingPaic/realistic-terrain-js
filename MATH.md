@@ -9,8 +9,10 @@ The terrain is not noise. Noise only decides where land rises and how hard the r
 Height $z$ changes because land rises and rivers cut it:
 
 ```math
-\frac{\partial z}{\partial t} = U(x,y) - K(x,y) (A + A_0)^{m} S^{n}, \qquad m = 0.45,\; n = 1
+\frac{\partial z}{\partial t} = U(x,y) - K(x,y) (A + A_0)^{m} S^{n}, \qquad n = 1
 ```
+
+Real rivers have an $m/n$ between about 0.27 and 0.45. On maps up to 15 km `mountains`, `hills`, `coast`, `continent`, `pangea`, `islands` and `word` use $m = 0.27$; fjords, canyon, atoll, amazon and the larger maps use $m = 0.45$. $K$ is scaled so that both cut equally hard where 0.4 km² drain.
 
 | Symbol | Meaning |
 |---|---|
@@ -23,7 +25,7 @@ Height $z$ changes because land rises and rivers cut it:
 This is the *stream power law*. Where $U$ balances erosion, the slope of a river is
 
 ```math
-S = \left(\frac{U}{K}\right) (A + A_0)^{-0.45}
+S = \left(\frac{U}{K}\right) (A + A_0)^{-m}
 ```
 
 so rivers are steep near the source, where little water has gathered, and flat near the mouth. Time has no real unit here: at the end the heights are scaled to the height wanted.
@@ -43,7 +45,7 @@ The cost is $O(N \log N)$ for the queue and $O(N)$ for the rest.
 The obvious formula blows up unless the time step is very small. The implicit one (Braun and Willett 2013) does not. With $L_i$ the distance from $i$ to $r(i)$:
 
 ```math
-F_i = \frac{K_i (A_i + A_0)^{0.45} \Delta t}{L_i}, \qquad
+F_i = \frac{K_i (A_i + A_0)^{m} \Delta t}{L_i}, \qquad
 z_i^{\text{new}} = \frac{z_i + \Delta t U_i + F_i z_{r(i)}^{\text{new}}}{1 + F_i}
 ```
 
@@ -94,7 +96,7 @@ Where neighbouring parabolas meet they leave sharp ridges. In half of the maps t
 **Canyons.** An almost untouched plateau is cut by one large river. Each tributary climbs from the river with the slope its water allows, and stops cutting where it reaches the plateau:
 
 ```math
-z_i = \min\left(z_{\text{plateau}},\; z_{r(i)} + k_s A_i^{-0.45} L_i\right)
+z_i = \min\left(z_{\text{plateau}},\; z_{r(i)} + k_s A_i^{-m} L_i\right)
 ```
 
 The rock is a stack of layers, hard ones steep and soft ones gentle, with a flat step now and then. From each channel the wall climbs layer by layer, which makes cliffs and benches at the same height on both sides.
@@ -113,7 +115,9 @@ The wavelength is 11 times the river width, close to what real rivers do. The ri
 
 Generated and real maps go through the same measures: slopes, height distribution, radial Fourier spectrum, stream density and branching, river concavity, valley cross-section and coastline fractal dimension. `comparison.html` shows them side by side, with the ones that miss in red.
 
-Known misses: rivers are too concave (steep at the top, flat at the bottom), canyon walls are more ragged than real ones, and islands have ridges that are too regular.
+How fast a river flattens downstream (its concavity) is 0.38 to 0.46 on generated mountains and 0.27 to 0.32 in the real ones we measured; with $m=0.45$ everywhere it was 0.45 to 0.61.
+
+Known misses: rivers are still a little too concave, canyon walls are more ragged than real ones, and islands have ridges that are too regular.
 
 ## References
 
@@ -184,6 +188,8 @@ The traffic decides the class of the road, and the class decides the rest:
 
 The radius is what the search aims for: a turn costs as the square of its angle. On hard ground some curves come out tighter.
 
+Afterwards every road is walked once more. Where it turns more than 25° in 8 m, the corner is replaced by a bend as wide as the two sides allow, bridges included. Corners sharper than 40°, on one map of each type: coast from 72 to 0, mountains from 16 to 2, hills from 38 to 1.
+
 The search moves on a 50 m grid with many directions and long jumps for bridges and tunnels (Galin and others, 2010). A long bridge or tunnel also needs enough traffic: the longest one allowed on an ordinary road grows with the square root of the vehicles, up to 12,000 a day. No ordinary road may cross a town in a cut deeper than 3 m without paying dearly for it, nor bridge more than 450 m of open sea: there people take a ferry or go around. Lines are then smoothed and slid sideways onto the slope at the height the grade allows. Cuts are 1 in 1.2, banks 1 in 2.
 
 **Junctions.** An ordinary road bends to meet the other at a right angle, with rounded corners. A motorway is never joined on the level: where 290 m each way are on the ground and gentle, it gets a diamond interchange, two roundabouts on either side, a bridge between them and four ramps. Where no such place exists there is no interchange. Other roads pass 7.5 m above it (5.6 m close to a junction). Piers are left out where they would stand on a road below, and tunnel mouths are short galleries covered with earth.
@@ -196,6 +202,8 @@ The search moves on a 50 m grid with many directions and long jumps for bridges 
 $$\theta = \tfrac14   \mathrm{atan2}\Big(\sum_i w_i \sin 4\theta_i, \sum_i w_i \cos 4\theta_i\Big)$$
 
 A street stops at water, at a house, where it gets too steep, or where it meets another street. New ones are opened from the centre outward until there is room for everybody.
+
+**Town bridges.** Where a street comes to a river it may go over, on the shortest way across, straight and never over a lake, the sea or a waterfall. The wider the river, the farther apart the bridges (Plasencia-Lozano, 2018); in twelve Italian towns we counted one about every 750 m of river.
 
 **Larger towns.** Growth changes how a town is built, not only how wide it is:
 
@@ -232,7 +240,26 @@ Real and generated towns were measured in rings of $r_0$: ten real ones (Corregg
 | 1.5 to 2.2 | 4.4% (2.4 to 6.9) | 1.5% (0.6 to 5) | 1.2 | 0.6 |
 | 2.2 to 3 | 2.7% (0.2 to 3.7) | 0.4% (0.1 to 1.1) | 0.6 | 0.2 |
 
-**The gaps:** beyond one and a half $r_0$ the real countryside still has two to three times as many buildings. And a town caught between two wide rivers does not cross them with its streets, so it stays too thin: the 5% in the first row is one of those.
+This table was measured before the countryside below was added.
+
+**The lived-in countryside.** Around each town small groups of houses, courtyards and sheds at the end of a drive are added until every ring has the buildings per hectare of the real towns above. Farther out there are two more kinds of place: about 12 hamlets every 100 km² of farmable land (Italy has 36,000 small settlements, ISTAT 2021), and scattered farms, square by square of 250 m, those nearest to a road first. In the real hills we measured (Casentino, Chianti, Langhe) one square in five to one in two has houses in it.
+
+| Buildings per km² away from the towns | |
+|---|---|
+| Real hills | 12 to 59 |
+| Generated `hills` | 47 |
+| Generated `coast` | 24 |
+| Generated `mountains` | 12 to 42 |
+
+### Buses
+
+`src/transit.js`. Lines and stops were measured on twelve towns in OpenStreetMap.
+
+- *How many lines.* For $P$ people, $n = 0.62 (P/1000)^{0.66}$, at least one from 1,800 people up.
+- *Where they go.* Each line starts from the street that leads to most people not yet served, and goes through the centre and out on the other side. The people along it then count for 12%, so the next line looks elsewhere. A smaller place gets a line to the nearest bigger one; the farthest come first, so that one line picks up those on its way.
+- *Where they stop.* One stop every 280 m where there are houses, just past a junction, never on a bridge, in a tunnel or on a motorway.
+
+On generated maps 91 to 94% of the homes in towns are within 300 m of a stop, and stops are 265 to 283 m apart.
 
 The land uses below were drawn with an earlier version, before the ring roads and the regular quarters.
 
@@ -500,12 +527,12 @@ Land well below $h_0$ is not touched: `node test.js high` checks it.
 
 | | Dolomites (Sella) | Alps (Valtellina) | Generated, three seeds |
 |---|---|---|---|
-| Steeper than 45° | 21% | 7% | 22 to 29% |
-| Middle slope | 30° | 32° | 37 to 39° |
-| Height above the 375 m around, 1 point in 100 | 86 m | 53 m | 78 to 86 m |
-| Local tops per km² | 18 | 7 | 53 to 79 |
+| Steeper than 45° | 21% | 7% | 7 to 11% |
+| Middle slope | 30° | 32° | 32 to 36° |
+| Height above the 375 m around, 1 point in 100 | 184 m | 109 m | 106 to 121 m |
+| Local tops per km² | 3 | 1 | 10 to 19 |
 
-Walls and towers were lowered by 40 to 50% to match the first and third row. **The gap:** the generated ranges still have too many small tops, and the middle slope is a little steep.
+The generated ranges are close to the Alps of Valtellina, and gentler than the walls of the Dolomites. **The gap:** they still have too many small tops, about half as many as in the last version.
 
 **Rock.** Where frost has broken the ground it is bare rock, down to the foot. *Broken* is measured by the bend of the ground, $|z_{i+d}+z_{i-d}-2z_i|/2d$, averaged over the neighbours. A smooth ridge keeps its grass.
 
@@ -544,6 +571,16 @@ On a bridge or a high bank the least radius is 2.6 times larger: nobody builds a
 ![The road graph of a map](examples/new_graph.jpg)
 
 Every end of a road that lies on another road is a node, and each road is cut there. A town is tied to the nearest point of the network. Travel time is length divided by the speed of that kind of road, and `route` finds the quickest way with Dijkstra's method.
+
+## Data on demand
+
+`src/data.js`. A map is made in three stages, land, then roads and towns, then economy, and `request` stops at the last one that what you ask for needs. Rivers of a mountain map take 3.7 s instead of 18.5 s. The dams depend on the towns, so the land is always made as if people will come, unless `people: false`: that is why pieces asked for at different times fit together.
+
+- *Heatmaps* hold true units, one number per cell. *People per hectare* shares the people of each town among its homes by their floors, and spreads each home over the 150 m around it.
+- *Rivers* become a graph by cutting every course where another joins it. Each stretch has its length, fall, mean slope, width, flow and order.
+- *16-bit pictures* use the whole range from the lowest to the highest value, which are written in the `.json` next to them.
+
+The 2D maps of the viewer draw these same numbers. On one map all 16 heatmaps were compared with the data cell by cell: the values under the mouse were equal in 398 points of 398, and the colours differed in less than 0.1% of the cells, apart from the cells under the wind arrow and 1.4% on the map of the flow, where a logarithmic scale is smoothed.
 
 ## Water in the viewer
 

@@ -3,7 +3,7 @@
 //   node build.js --first    the page, and the map that opens first, saved in first-map.js and first-steps.js so that it opens at once
 // If the code changes and the saved map is not made again, the page notices and generates the map instead.
 const fs = require('fs'), path = require('path'), here = f => path.join(__dirname, f), { createHash } = require('crypto');
-const src = fs.readFileSync(here('src/viewer.html'), 'utf8'), mark = createHash('sha1'); for (const f of fs.readdirSync(here('src')).sort()) if (f.endsWith('.js')) mark.update(fs.readFileSync(here('src/' + f), 'utf8').replace(/\r/g, '')); const stamp = mark.digest('hex').slice(0, 10);
+const src = fs.readFileSync(here('src/viewer.html'), 'utf8'), mark = createHash('sha1'); for (const f of fs.readdirSync(here('src')).sort()) if (src.includes('"src/' + f + '"')) mark.update(fs.readFileSync(here('src/' + f), 'utf8').replace(/\r/g, '')); const stamp = mark.digest('hex').slice(0, 10);
 const page = src.replace("FIRST = ''", () => `FIRST = '${stamp}'`).replace(/<script src="([^"]+)"><\/script>/g, (m, f) => '<script>\n' + fs.readFileSync(here(f), 'utf8').replace(/<\/script/gi, '<\\/script') + '\n</script>');
 fs.writeFileSync(here('index.html'), page); console.log('index.html', (page.length / 1024).toFixed(0) + ' KB');
 if (process.argv.includes('--first')) {

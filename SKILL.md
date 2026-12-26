@@ -16,6 +16,7 @@ It writes, next to each other: `_heightmap16.png` (16-bit, 0 = sea, white = top)
 - **Types:** `mountains`, `hills`, `coast` (a stretch of mainland shore), `continent` (a whole landmass), `pangea`, `islands`, `fjords`, `canyon`, `atoll`, `amazon`, `word` (add `--word TERRA`: one island per letter, A to Z).
 - **Sizes:** S 5 km, M 10 km, L 15 km wide, 25 m per cell. Also `--size 100km` (110 m cells) and `--size 1000km` (1 km cells), every type, 10 to 40 s each; their pictures draw heights taller than real, the files keep true metres. Or `--width 512 --height 512 --cell 10`; keep such maps between 3 and 20 km wide.
 - **Roads and towns:** `--people` adds roads, bridges, tunnels, towns, villages, farms, fields and woods (off by default); `--traffic 0.3|1|4` for quiet, normal or busy; `--density 0.4|1|5` for few, normal or five times as many towns. Listed under `people` in the JSON.
+- **One thing at a time:** `--want rain,rivers --format png,geojson` makes only that, sooner. `--list` prints the 16 heatmaps, 9 graphs and whole-map formats; `--area x0,y0,x1,y1` in metres, `--every n`, `--wild` without people. `--want code` writes the whole map as one JavaScript file with heights, heatmaps, graphs and a mesh.
 - **Fewer files:** `--only heightmap,relief`. Also `--step 2` for a lighter model, `--scale 3` for bigger pictures, `--plains` for flat building sites (not for `hills` and `coast`; canyon, islands and fjords then use an older, less realistic model).
 - **Unity:** `--only raw --raw 1025` writes a square 16-bit little-endian RAW. Import it with Terrain Settings > Import Raw, and set the terrain width, length and height to `widthMetres`, `lengthMetres` and `maxHeight` from the JSON.
 - `node bin/terrain.js --help` lists everything.
@@ -29,4 +30,5 @@ const { generateTerrain, glb, render, imagePNG } = require('./src/index.js');
 const t = generateTerrain({ type: 'islands', seed: 4, size: 'M' });
 t.heights[y * t.width + x];   // metres; the sea is <= 0
 t.rivers[0].points;           // [[x, y, upstream km2, metres], ...] from the source to the mouth
+// one thing at a time: request({ type, seed, size, want: ['rain', 'rivers'] }).layers, then encode(layer, 'png' | 'geojson' | ...)
 ```

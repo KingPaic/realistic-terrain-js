@@ -2,7 +2,7 @@
 
 Most map generators stack layers of digital static, called *noise*, to make lumpy hills. This one uses noise only to decide **where the earth pushes up** and **how hard the rock is**. Everything else, the valleys, ridges, rivers, roads and towns, is grown by simulating nature and people.
 
-> 🏔️ [Sculpting the land](#1-sculpting-the-land) → 🏜️ [Different landscapes](#2-different-landscapes-same-physics) → 🛣️ [Roads and towns](#3-building-roads-and-towns) → 🔍 [Keeping it honest](#4-keeping-it-honest)
+> 🏔️ [Sculpting the land](#1-sculpting-the-land) → 🏜️ [Different landscapes](#2-different-landscapes-same-physics) → 🛣️ [Roads and towns](#3-building-roads-and-towns) → 📦 [Taking the data](#4-taking-the-data) → 🔍 [Keeping it honest](#5-keeping-it-honest)
 >
 > Want the formulas? They are in [MATH.md](MATH.md).
 
@@ -99,7 +99,13 @@ So a quiet lane winds around a hill to stay cheap, while a busy motorway goes st
 
 - Ordinary roads bend to meet at right angles, with rounded corners.
 - Motorways never get a simple crossroads. Where there is flat room they get a real interchange, with a bridge, roundabouts and ramps.
-- Town streets grow outwards 10 metres at a time. They follow the slope, the main road and the streets already there, and stop at water, houses or cliffs.
+- Town streets grow outwards 10 metres at a time. They follow the slope, the main road and the streets already there, and stop at houses or cliffs.
+- Where a street reaches a river it may cross it. The wider the river, the fewer the bridges.
+- No road turns on a point: every sharp corner becomes a bend.
+
+### 🚌 Catching the bus
+
+Each bus line looks for the streets with most people who have no bus yet, goes through the centre and out on the other side. Then the next line looks at who is left. Villages get a line to the nearest bigger town, and one line picks up all those on its way. Stops are a short walk apart, just past a junction, where there are houses.
 
 ### 🏘️ Town zones and farms
 
@@ -109,7 +115,7 @@ So a quiet lane winds around a hill to stay cheap, while a busy motorway goes st
 |---|---|
 | 🏛️ **Centre** | dense old streets, squares, schools and parks |
 | 🏭 **Outskirts** | industry, on flat ground near main roads and junctions |
-| 🚜 **Countryside** | a patchwork of fields where it is flat, woods where it is steep |
+| 🚜 **Countryside** | a patchwork of fields where it is flat, woods where it is steep, with hamlets, lone farms and sheds along the lanes |
 
 ### 🏙️ When a town becomes a city
 
@@ -137,7 +143,21 @@ No clay nearby? Then cement is burnt from any rock: it works, but takes more peo
 
 ---
 
-## 4. Keeping it honest
+## 4. Taking the data
+
+Everything the simulation worked out can be taken away, all together or one thing at a time.
+
+- **A map of one thing**, called a heatmap: height, rain, soil, people. Every spot has one number.
+- **A graph**: points joined by lines. For rivers the points are springs and mouths, for roads they are towns and junctions, for buses they are stops.
+- **The whole map**, as a 3D model or as one JavaScript file.
+
+Ask for the rain, and the computer stops as soon as it knows the rain: no roads, no houses, a much shorter wait.
+
+![Six maps of the same land: temperature, rain, slope, plants, people, rivers](examples/new_data.jpg)
+
+---
+
+## 5. Keeping it honest
 
 The maps are not just judged by eye. Generated worlds and real places, including Italian towns and mountain motorways, are measured side by side: slopes, river curves, dead ends, share of bridges, density of buildings.
 
@@ -145,8 +165,8 @@ The maps are not just judged by eye. Generated worlds and real places, including
 
 - Generated rivers are a little too steep near the top and too flat near the bottom.
 - Canyon walls look a little more ragged than real ones.
-- Real countryside is full of lone houses and tiny hamlets. Far from the towns, generated maps still have too few.
-- A town between two wide rivers stays on its side: its streets do not cross them.
+- High mountains have more small tops than real ones.
+- Two different browsers may place a few houses differently on the same map: they round some sums in their own way.
 - The economy counts work, not money.
 - The flowing water in the viewer is simplified, so that it moves smoothly in real time. It never changes the map.
 
