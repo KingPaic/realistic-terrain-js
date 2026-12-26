@@ -281,7 +281,7 @@ The split inside the three groups is our choice.
 
 **What nature gives.** Each place owns the land nearest to it, a little farther for a large one. There we count fields, grass, woods, sea and falling water, and look for deposits: ore in hard rock high up, stone on hard slopes, gravel 60 to 1,100 m from the rivers, clay farther out on the flat. Limits come from numbers such as 0.17 hectares of fields to feed a person (Kastner and others, 2012), 5 m³ of wood growing on a hectare each year, of which half is cut, and 0.5 m³ used by each person (from the FAO world total). A river gives
 
-$$P = 9.81\,Q\,h \cdot 0.8 \ \text{kW}$$
+$$P = 9.81 Q h \cdot 0.8 \ \text{kW}$$
 
 with $Q$ the flow in m³/s, 60% of the rain on the land above, and $h$ the fall in metres.
 
@@ -289,11 +289,11 @@ Every good also has a way that needs no gift of nature, only more work: greenhou
 
 **Who does it.** Nobody needs to be the best at anything: a place does what it is *relatively* better at (Ricardo, 1817). If $a_{rk}$ is what one worker of place $r$ makes in way $k$ and $p$ the price of that good, the share of its workers who choose it is
 
-$$s_{rk} = \frac{(p\,a_{rk})^{\theta}}{\sum_j (p_j\,a_{rj})^{\theta} + 0.3^{\theta}}, \qquad \theta = 13$$
+$$s_{rk} = \frac{(p a_{rk})^{\theta}}{\sum_j (p_j a_{rj})^{\theta} + 0.3^{\theta}}, \qquad \theta = 13$$
 
 This is the form of Eaton and Kortum (2002). The last term is work sold outside the map. Prices then move until there is 2% more than needed of everything:
 
-$$p_g \leftarrow p_g \left(\frac{1.02\,D_g}{S_g}\right)^{0.12}$$
+$$p_g \leftarrow p_g \left(\frac{1.02 D_g}{S_g}\right)^{0.12}$$
 
 Where nature gives little, more people work, up to 55 in 100. If that is still not enough, some leave. Offices and hospitals look for the largest town, the easiest to reach for all (Christaller, 1933); factories work better where many do it together. What is left over goes to the nearest place that lacks it.
 
@@ -317,7 +317,7 @@ Slopes facing the noon sun count as up to 1 °C warmer, those in the shade as mu
 
 **Rain.** A simple version of the linear theory of Smith and Barstad (2004). Air is followed along the wind. Its vapour thins out with height as $e^{-h/L_v}$, $L_v = 2.5$ km. When it climbs by $dh$ it makes cloud, when it goes down it loses it. Cloud turns into falling drops, and drops reach the ground, each after a way of $D = 14$ km (15 m/s for 930 s):
 
-$$\frac{dc}{dx} = F e^{-h/L_v}\frac{1}{L_v}\frac{dh}{dx} - \frac{c}{D} \qquad \frac{ds}{dx} = \frac{c}{D} - \frac{s}{D} \qquad P = P_0\,F\,\left(1 + K\,\frac{s}{D}\right)$$
+$$\frac{dc}{dx} = F e^{-h/L_v}\frac{1}{L_v}\frac{dh}{dx} - \frac{c}{D} \qquad \frac{ds}{dx} = \frac{c}{D} - \frac{s}{D} \qquad P = P_0 F \left(1 + K \frac{s}{D}\right)$$
 
 $F$ is how much vapour is left: rain takes half of what falls out of it, and it fills up again over 300 km. So the windward side is wet, the wettest belt is before the crest, and the lee side is dry. $K = 70$ km is the same everywhere. The result is the average of three winds, the main one and two at 35° to it. On trade-wind islands the air cannot rise above a lid at 2.0 to 2.2 km and rains sooner ($D = 2.5$ km), which leaves the high tops dry.
 
@@ -325,7 +325,7 @@ $F$ is how much vapour is left: rain takes half of what falls out of it, and it 
 |---|---|
 | ![The windward side is wet, the lee side and the high crater are dry](examples/climate_map_rain.jpg) | ![Rainforest on the wet side, dry grass on the other](examples/climate_map_plants.jpg) |
 
-**Humidity.** The vapour pressure falls with height, $e = e_0\,e^{-h/L_v}$, a little more where it rains more. Relative humidity is $e/e_s(T)$ with the formula of Magnus, $e_s = 6.112\exp\frac{17.62\,T}{243.12 + T}$ hPa.
+**Humidity.** The vapour pressure falls with height, $e = e_0 e^{-h/L_v}$, a little more where it rains more. Relative humidity is $e/e_s(T)$ with the formula of Magnus, $e_s = 6.112\exp\frac{17.62 T}{243.12 + T}$ hPa.
 
 **Snow.** Month by month: precipitation is snow below −2 °C, rain above 4 °C, mixed in between. Melt is 4 mm of water per day and degree above zero, counting that the days of a month wander 4.5 °C around its mean. What still lies in June is drawn white. Where a year brings more than it melts, the snow is there for good; there wind and avalanches gather 1.6 times the snow that falls, and melt counts 3 mm.
 
@@ -394,9 +394,9 @@ Temperature is close almost everywhere. Rain has the right wet and dry sides, bu
 
 ## Soil and people
 
-**From soil to people.** Each kind of ground has a value from 0 to 1 for how much food a field gives: .85 for the soils of broadleaf woods, .62 Mediterranean, .26 dry grassland, .05 rainforest (its soil is washed out, so a field rests for years after two harvests; .35 on young lava), .01 desert. These values are our estimate. Multiplied by a factor for the slope and averaged over the map they give $s$; the share of land within 900 m of the sea adds fish, $f = .20\,c$. Then
+**From soil to people.** Each kind of ground has a value from 0 to 1 for how much food a field gives: .85 for the soils of broadleaf woods, .62 Mediterranean, .26 dry grassland, .05 rainforest (its soil is washed out, so a field rests for years after two harvests; .35 on young lava), .01 desert. These values are our estimate. Multiplied by a factor for the slope and averaged over the map they give $s$; the share of land within 900 m of the sea adds fish, $f = .20 c$. Then
 
-$$F = \frac{s + f}{.42} \qquad \text{places per km}^2 = .015 + .21\,F$$
+$$F = \frac{s + f}{.42} \qquad \text{places per km}^2 = .015 + .21 F$$
 
 The size of the largest town grows with $F$ too, and the places go where the soil within 900 m is best. No soil, no fields, few people: a 10 km canyon has about 4 people per km², the Amazon 14, the coast of Cilento 120.
 
@@ -408,7 +408,7 @@ Code: [src/beaches.js](src/beaches.js). It works on the finished land, where the
 2. **Headland or bay.** The share of land in the squares of 130 m and 380 m around a point: more than half is a bay, less a headland.
 3. **Cliffs.** Exposed headlands are cut back by up to 60 m where the land is low, and end in a wall of 5 to 29 m.
 4. **Sand.** It comes from the headlands being cut and from the rivers, as the square root of the land they drain. It is moved along the shore, with the waves and from where there is too much to where there is less: the one-line model of Pelnard-Considère (1956), here on the cells of the shore. Bays with gentle ground on both sides hold it, headlands and steep shores do not.
-5. **Shape.** Where enough sand stays, the beach is 8 to 110 m wide, rises to about 3 m, and goes on under water with the profile of Dean (1991): depth $= A\,d^{2/3}$, with $A = .1$ for sand of 0.2 mm.
+5. **Shape.** Where enough sand stays, the beach is 8 to 110 m wide, rises to about 3 m, and goes on under water with the profile of Dean (1991): depth $= A d^{2/3}$, with $A = .1$ for sand of 0.2 mm.
 
 The result is sand on 9 to 42% of the coast on 9 maps of 10 km (fjords almost none). Satellites find 31% of the world's ice-free shores sandy, 22% in Europe (Luijendijk and others, *The State of the World's Beaches*, 2018).
 
@@ -422,11 +422,11 @@ Code: [src/waters.js](src/waters.js). All of it exists on maps up to 15 km. Wher
 
 **Natural lakes.** A lake needs a hollow with a rim. In the mountains a glacier digs the hollow and its moraine is the rim. At every point of a small stream (less than 40 km² of land draining into it) a rim of 2.5, 4 or 6 m is tried, and the ground behind it is filled up to that level by a search from cell to cell. The place is dropped if the water would spill over a side or go round the rim. The front is an uneven arc bent towards the ice at its sides, as moraines are, so no shore is a straight line. The rest are ranked by
 
-$$\text{score} = \frac{\min(A,\,9)}{(30+w)(4+e)}$$
+$$\text{score} = \frac{\min(A, 9)}{(30+w)(4+e)}$$
 
 with $A$ the area in hectares, $w$ the width of the rim and $e$ its height in metres, times 1.5 where ice has been, and a random factor. The best are kept, up to 0.17 per km² in the mountains and 0.05 on the hills. The depth grows away from the shore:
 
-$$d(x) = D\left(1-e^{-0.17\,x/D}\right), \qquad D = .045\sqrt{A_{m^2}}\ \text{, between 3 and 18 m}$$
+$$d(x) = D\left(1-e^{-0.17 x/D}\right), \qquad D = .045\sqrt{A_{m^2}}\ \text{, between 3 and 18 m}$$
 
 Lakes of this kind are mostly small in nature too: of the glacial lakes formed in Switzerland since 1850, more than 90% are under one hectare (Eawag, 2021). Ours are 0.5 to 21 hectares, because one cell of the map is already 0.06.
 
@@ -439,7 +439,7 @@ The stream leaves over a sill just under the level of the lake. Only once it is 
 | a town of at least 5,000 people on the map | somebody has to drink the water and pay for the wall |
 | a wall no longer than 200 m, 16 to 46 m high | the valley has to be narrow |
 | a lake of at least 7 hectares, on a river that drains at least 1.5 km² | it has to fill |
-| $V \ge 45 \cdot 0.36\,h^2 w$ | at least 45 m³ of water for each m³ of concrete |
+| $V \ge 45 \cdot 0.36 h^2 w$ | at least 45 m³ of water for each m³ of concrete |
 
 These limits are our choice. In 21 maps tried, two got a dam (187 and 175 m long).
 
@@ -447,7 +447,7 @@ These limits are our choice. In 21 maps tried, two got a dam (187 and 175 m long
 
 **Waterfalls.** They are born where a side valley hangs above the main one, or where hard rock lies over soft, and then walk upstream, because the falling water digs at the foot of the step (Haviv and others, 2010; Goudie, 2020). So the steps are looked for along the streams: at least 11 m of drop with a slope over 42%, steeper than the bed above it. They are ranked by
 
-$$s = \min(D, 45)\,A^{0.3}\,(1 + \tfrac12 k)\,(1.4 - S_{up})$$
+$$s = \min(D, 45) A^{0.3} (1 + \tfrac12 k) (1.4 - S_{up})$$
 
 times a factor that prefers short, steep steps, where $D$ is the drop, $A$ the land draining there, $k$ the hardness of the rock (−0.6 to 1) and $S_{up}$ the slope above the lip: a gentle valley above a step is the mark of a hanging valley. The bed is then cut down to the foot, with a niche around it. In the viewer the wall behind the water is a mesh of its own, with banks of rock, blocks and cracks.
 
@@ -461,9 +461,9 @@ This law is our choice. It was set so that a fall of 3 m makes a pool of about 4
 
 **How rivers grow.** The flow of a river is the rain that falls on the land above it. We take the same runoff everywhere, so the flow $Q$ is proportional to the drained area $A$. Where two streams meet, the flows add up, not the widths:
 
-$$Q_3 = Q_1 + Q_2, \qquad w = 4\sqrt{A} \;\Rightarrow\; w_3 = \sqrt{w_1^2 + w_2^2}$$
+$$Q_3 = Q_1 + Q_2, \qquad w = 4\sqrt{A} \quad \Rightarrow\quad  w_3 = \sqrt{w_1^2 + w_2^2}$$
 
-with $w$ in metres and $A$ in km²: 1.3 m for 0.1 km², 4 m for 1, 13 m for 10, 40 m for 100. Two rivers of 10 m make one of 14 m, not of 20: the larger river is also deeper and faster. The square root of the flow is the classic downstream relation of Leopold and Maddock (1953). Studies since then found exponents from 0.3 to 0.9 for width against flow, and 0.22 to 0.38 for width against area in small streams of the United States, so ours grow faster than those. The factor 4 is our choice. A stream starts thin and reaches its width in the first 260 m, unless a lake feeds it. Maps with cells over 60 m keep $6.5\,A^{0.42}$.
+with $w$ in metres and $A$ in km²: 1.3 m for 0.1 km², 4 m for 1, 13 m for 10, 40 m for 100. Two rivers of 10 m make one of 14 m, not of 20: the larger river is also deeper and faster. The square root of the flow is the classic downstream relation of Leopold and Maddock (1953). Studies since then found exponents from 0.3 to 0.9 for width against flow, and 0.22 to 0.38 for width against area in small streams of the United States, so ours grow faster than those. The factor 4 is our choice. A stream starts thin and reaches its width in the first 260 m, unless a lake feeds it. Maps with cells over 60 m keep $6.5 A^{0.42}$.
 
 **Flat water.** The level is taken from the lower of the two banks and only goes down along the course; across the river it is the same from side to side. On steep ground it follows the bed down without steps, with white water and small waves that are only drawn. A river that enters or leaves a lake meets it at the level of the lake.
 
@@ -471,11 +471,11 @@ with $w$ in metres and $A$ in km²: 1.3 m for 0.1 km², 4 m for 1, 13 m for 10, 
 
 **The last erosion.** Lakes and falls change the ground the rivers had made, so the rivers work once more, from the top down. First gravel fills the hollows in front of a bump across a stream, up to 6 m. Then the beds are cut in 6 steps with the stream power law (Howard, 1994), solved from the mouth upwards as in part 3:
 
-$$z_i \leftarrow \frac{z_i + F z_{down}}{1+F}, \qquad F = 0.16\sqrt{A}\,(1-0.7\,k)$$
+$$z_i \leftarrow \frac{z_i + F z_{down}}{1+F}, \qquad F = 0.16\sqrt{A} (1-0.7 k)$$
 
-with $A$ in km² and $k$ from 0 (earth) to 1 (hard rock or canyon). A bed never sinks more than $\min(5,\ 1.2+0.8\sqrt{A})\,(1-0.6\,k)$ metres, and less just below a lake, which has already caught the stones that do the cutting. Then the banks give way, up to 7 cells from the water: where the slope to a neighbour is over the angle of rest, 30% of the excess slides down, 24 times:
+with $A$ in km² and $k$ from 0 (earth) to 1 (hard rock or canyon). A bed never sinks more than $\min(5,\ 1.2+0.8\sqrt{A}) (1-0.6 k)$ metres, and less just below a lake, which has already caught the stones that do the cutting. Then the banks give way, up to 7 cells from the water: where the slope to a neighbour is over the angle of rest, 30% of the excess slides down, 24 times:
 
-$$\tan\theta = 0.5 + 0.7\,k$$
+$$\tan\theta = 0.5 + 0.7 k$$
 
 So banks of earth open wide (27°) and are then rounded, and gorges stay where the rock is hard (50°). No point sinks more than 12 m: more would mean that something is wrong with the river, not with its banks. The factors, the limits and the two angles are our choice.
 
@@ -487,11 +487,11 @@ So banks of earth open wide (27°) and are then rounded, and gorges stay where t
 
 Rivers alone give smooth, sharp-ridged slopes. Above a height $h_0$ (54% of the highest point) frost and ice take over, in `src/crags.js`. With $E$ the height left above $h_0$ and $u=(h-h_0)/E$:
 
-1. **Ice.** Every cell above the snow line adds ice, every cell below it melts some: $Q_{down}=\max(0,\,Q+a)$ with $a=A_{cell}$ above the line and $a=-5A_{cell}(h_{line}-h)/0.3E$ below. Cells are visited from the highest down. Where ice flows it digs a round-bottomed bed of width $170\,Q^{0.33}$ m and depth up to $95\,Q^{0.3}$ m.
+1. **Ice.** Every cell above the snow line adds ice, every cell below it melts some: $Q_{down}=\max(0, Q+a)$ with $a=A_{cell}$ above the line and $a=-5A_{cell}(h_{line}-h)/0.3E$ below. Cells are visited from the highest down. Where ice flows it digs a round-bottomed bed of width $170 Q^{0.33}$ m and depth up to $95 Q^{0.3}$ m.
    The bed always goes down towards the end, the tongue gets thinner before it stops, and every hollow without a way out is filled up to its rim: ice leaves no pits.
 2. **Melt water.** Where the ice ends, its water is added to the upstream area used for the rivers. The streams it feeds come to light at the foot of the rock, not among the walls, and side streams shorter than 600 m are left out.
-3. **Walls.** The rise $E\,w(u)$ is zero at the foot, grows as $(u-0.12)^2$, then goes on straight. This stands the faces up. Rock splits along joints, so the plane is cut into cells around random points: each block gets its own height, and the borders between blocks are deep clefts.
-4. **Scree.** From the foot of each wall a cone spreads downhill at the angle of rest, $z=\max_i(z_i-0.66\,d_i)$, larger below the clefts.
+3. **Walls.** The rise $E w(u)$ is zero at the foot, grows as $(u-0.12)^2$, then goes on straight. This stands the faces up. Rock splits along joints, so the plane is cut into cells around random points: each block gets its own height, and the borders between blocks are deep clefts.
+4. **Scree.** From the foot of each wall a cone spreads downhill at the angle of rest, $z=\max_i(z_i-0.66 d_i)$, larger below the clefts.
 5. **Cover.** Woods stop at about 0.8 $h_0$, then pasture, scree and rock. Snow needs height, a hollow or a north face, and slides off steep ground.
 
 Land well below $h_0$ is not touched: `node test.js high` checks it.
