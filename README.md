@@ -1,14 +1,16 @@
 # realistic-terrain-js
 
-**A terrain simulator.** Give it a type of land and a number, and it simulates how that land forms: the ground rises, rivers cut it, ice and frost break the peaks. On the finished land it can then plan roads and build towns. You get heightmaps, rivers, 3D models and a road network to use in games, films or studies.
+**A terrain simulator.** Give it a type of land and a number, and it simulates how that land forms: the ground rises, rivers cut it, ice and frost break the peaks. On the finished land it can then plan roads, build towns and share out the work between them. You get heightmaps, rivers, 3D models and a road network to use in games, films or studies.
 
 The same number always gives the same land. Plain JavaScript with no dependencies: it runs in a browser or in Node, and needs no game engine.
 
 **[Try it in the browser](https://kingpaic.github.io/realistic-terrain-js/)** · **[How to use the viewer](VIEWER.md)** · **[How it works, without the maths](HOW-IT-WORKS.md)** · **[The maths](MATH.md)** · **[Compare with real places](https://kingpaic.github.io/realistic-terrain-js/comparison.html)**
 
-> 🏔️ **Land** → 🧊 **Refining** → 🛣️ **Roads** → 🏘️ **Towns** → 🚗 **Visit it**
+> 🏔️ **Land** → 🧊 **Refining** → 🛣️ **Roads** → 🏘️ **Towns** → 🧺 **Work** → 🚗 **Visit it**
 >
 > Most generators stack layers of noise to make lumpy hills. Here noise only decides where the earth pushes up and how hard the rock is: the rest is grown by simulating nature and people. Open the *How it works* boxes below, or read [the whole story without the maths](HOW-IT-WORKS.md).
+
+![One picture for each type of land, with what shapes it](examples/types.gif)
 
 > [!WARNING]
 > **Above 15 km the simulation is not that accurate.** Up to 15 km there is one height every 25 m. A 100 km map has one about every 111 m and a 1000 km map one every km, so small valleys, ridges and streets cannot exist there and the shapes are only a rough likeness. For realistic land use sizes `S`, `M` or `L` (5, 10 and 15 km).
@@ -23,7 +25,7 @@ A mountain range is a slow race between uplift and rivers:
 
 ![A mountain range rising while rivers cut it](examples/gen_1_land.gif)
 
-There are eleven types: `mountains`, `hills`, `coast`, `continent`, `pangea`, `islands`, `fjords`, `canyon`, `atoll`, `amazon`, and `word`, which turns letters into islands. Maps go from 5 km to 1000 km across; the realistic ones are those up to 15 km.
+There are eleven types, the ones in the pictures above. Maps go from 5 km to 1000 km across; the realistic ones are those up to 15 km.
 
 <details>
 <summary><b>💡 How it works: rivers against mountains</b></summary>
@@ -60,7 +62,7 @@ Before water can carve anything, it needs to know where to go:
 
 | | |
 |---|---|
-| ![Red desert ground with green only along the river](examples/new_canyon.jpg) | ![A beach in a bay, with a stream reaching the sea](examples/new_beach.jpg) |
+| ![A village on red ground, green only along the river](examples/new_canyon.jpg) | ![Small beaches in the bays between wooded headlands](examples/new_beach.jpg) |
 | 🌵 **Plants follow the climate**: scrub and junipers in a canyon, green only by the water. Going up a mountain: mixed woods, firs and pines, dwarf shrubs, meadow, rock, snow. [Checked with real weather stations and satellite maps](MATH.md#checked-against-real-data) | 🏖️ **Beaches follow the waves**: sand gathers in the sheltered bays |
 
 Steep slopes slide, valleys get their floors, coasts their beaches. High up, glaciers dig bowls and round valleys, frost splits the rock into walls and towers, and scree piles up below. Melt water feeds the streams. Then the ground gets its cover, by height and slope: fields and woods, pasture, scree, bare rock, snow.
@@ -69,13 +71,13 @@ Steep slopes slide, valleys get their floors, coasts their beaches. High up, gla
 
 ![The finished range](examples/new_mountains.jpg)
 
-Water stops where the ground lets it. Streams fall from hanging valleys, old glaciers leave lakes behind their moraines, farmers dig ponds, and small streams run half dry. A dam is built only where a large town is near and a short wall closes a deep valley. [How it is decided](MATH.md#lakes-and-waterfalls)
+Water stops where the ground lets it. Streams fall from hanging valleys and dig a pool below, old glaciers leave lakes behind their moraines, farmers dig ponds, and some of the small streams are dry beds of stones. Then the rivers dig their beds once more, and steep banks slide until they rest. A dam is built only where a large town is near and a short wall closes a deep valley. [How it is decided](MATH.md#lakes-and-waterfalls)
 
 ![A waterfall over a wall of rock](examples/new_waterfall.jpg)
 
 | Mountain lake | Dam and its lake | Farm pond |
 |---|---|---|
-| ![A lake between bare rock and snow](examples/new_lake.jpg) | ![A dam across a narrow valley, a village on the shore](examples/new_dam.jpg) | ![A pond among fields and trees](examples/new_pond.jpg) |
+| ![A small lake in the woods, its stream running out under a bridge](examples/new_lake.jpg) | ![A dam across a narrow valley, a village on the shore](examples/new_dam.jpg) | ![A pond among fields and trees](examples/new_pond.jpg) |
 
 Every map has its own climate, to look at in the viewer under **Show → Climate**:
 
@@ -83,7 +85,7 @@ Every map has its own climate, to look at in the viewer under **Show → Climate
 |---|---|
 | ![Map of the rain, more on the side facing the wind](examples/climate_view_rain.jpg) | ![Map of the temperature, coldest on the crest](examples/climate_view_temperature.jpg) |
 
-![Firs end, shrubs go on, then meadow, rock and snow](examples/new_belts.jpg)
+![Woods in the valley, then meadow, rock and snow](examples/new_belts.jpg)
 
 <details>
 <summary><b>💡 How it works: every landscape, the same physics</b></summary>
@@ -101,13 +103,20 @@ Every type of land uses the same water-carving engine, with a few rules of its o
 | 〰️ **Meanders** | big lowland rivers swing in lazy S-curves across the plains |
 | 🏔️ **High mountains** | glaciers carve round-bottomed beds and feed the rivers with melt water, frost cracks the rock into walls and clefts, and loose scree piles up below |
 
+**💧 Lakes, falls and one last erosion**
+
+1. **Lakes.** In the mountains a glacier dug a hollow and left a rim of stones. The computer looks along the streams for such places, fills them up to the rim, and drops every one that would spill over the side.
+2. **Ponds.** Farmers dig them into a gentle slope, a little lower than the meadow around. No dyke, no square corners.
+3. **Waterfalls.** They stand where a side valley hangs above the main one, or where hard rock lies on soft. The falling water digs a pool below: the higher the fall, the larger the pool.
+4. **One more erosion.** Lakes and falls changed the ground, so the streams dig their beds once more, from the top down to the sea. Where they cut too steep, the banks slide. Earth opens wide and soft, hard rock keeps its gorge.
+
+Streams start thin. When two meet, their water adds up, so the river below is wider, but not twice as wide: it is also deeper and faster.
+
 </details>
 
 ## 🛣️ 3. The roads are laid
 
 Towns are placed where people would settle: gentle ground, near water, at a crossing. Roads then join them along the cheapest way, counting digging, banks, bridges, tunnels and the time of everyone who will travel. The busiest come first: motorway (red), main roads (orange), local roads (yellow), lanes (white).
-
-![Roads laid from the busiest to the smallest](examples/gen_3_roads.gif)
 
 The result is a real network, with junctions, lengths, travel times and traffic, and you can download it:
 
@@ -142,9 +151,13 @@ So a quiet lane winds around a hill to stay cheap, while a busy motorway goes st
 
 Streets and houses grow from the centre outwards, dense at first and then with gardens. Houses are built the way of the place: chalets in the Alps, coloured boards in Norway, earth and flat roofs in the canyon, stilts in Tahiti and the Amazon. Land is shared out as in a town plan: old centre, housing, industry, services, parks. Fields go on the good flat ground, woods on the slopes.
 
-![A town growing along its roads, then the fields](examples/gen_4_buildings.gif)
+![Roads first, then a town growing from its centre, then the fields](examples/gen_4_buildings.gif)
 
-![The finished town and its valley](examples/new_streets.jpg)
+![The finished town among its fields and hills](examples/new_streets.jpg)
+
+Larger towns get a ring road with trees around the old centre, and regular streets outside it:
+
+![An old centre inside its ring of trees, regular streets outside](examples/new_city.jpg)
 
 <details>
 <summary><b>💡 How it works: who goes where in a town</b></summary>
@@ -155,13 +168,44 @@ Streets and houses grow from the centre outwards, dense at first and then with g
 | 🏭 **Outskirts** | industry, on flat ground near main roads and junctions |
 | 🚜 **Countryside** | a patchwork of fields where it is flat, woods where it is steep |
 
+**🏙️ When a town becomes a city**
+
+A village is a few houses along a road. As it grows, its shape changes:
+
+- **An old town** keeps its narrow, tangled streets in the middle. Around them, where the walls once stood, runs a **ring road with trees**.
+- **Outside the ring** the streets are straight and regular, planned block by block.
+- **A big city** cannot fit everything in one centre, so new centres appear around the first.
+
 </details>
 
-## 🚗 5. You go and see it
+## 🧺 5. Everybody gets a job
+
+The people need food, timber, stone, metal, power and a hospital. Each place does the work it does best with what nature gave it, and trades the rest with the others, until the area can supply itself. Quarries, mines, sawmills, wind farms and power stations are then built where they are needed.
+
+![Land of each place coloured by its main work, with the trades between them](examples/new_economy.jpg)
+
+<details>
+<summary><b>💡 How it works: an area that supplies itself</b></summary>
+
+**🧺 Who makes what**
+
+When the towns are there, the computer asks a simple question: can these people live on what they make?
+
+1. **Count what they need** in a year: food, timber, stone, bricks, metal, electricity, goods, hospitals and offices.
+2. **Look at what nature put where**: good soil, grass, woods, fish, clay, ore, falling water, wind.
+3. **Share out the work.** Every place does what it is *better at than the others*. A village with grass keeps cows, one near clay makes bricks, the largest town has the hospital.
+4. **Let prices move.** When something is short its price goes up, so more people make it, until there is enough of everything for everybody.
+5. **Build it.** Quarries, mines, sawmills, silos, wind turbines and power stations appear near what they use, with a lane to the road.
+
+No clay nearby? Then cement is burnt from any rock: it works, but takes more people. If the land is too poor for all, some leave.
+
+</details>
+
+## 🚗 6. You go and see it
 
 Drive from town to town, or drop a walker anywhere on the map.
 
-![A fjord village of coloured wooden houses, with a pond](examples/new_houses.jpg)
+![Coloured wooden houses on a fjord, with a stream reaching the sea](examples/new_houses.jpg)
 
 ![Driving into a generated town](examples/new_ride.gif)
 
@@ -199,7 +243,7 @@ How many measures fall inside the range of the real places of that type (typical
 
 The real places are few for each type (2 to 5), so the ranges are narrow and only indicative.
 
-`index.html` is one self-contained file, built from `src/` with `node build.js`: run it again after changing the code.
+`index.html` is built from `src/` with `node build.js`. The first map is saved in `first-map.js` and `first-steps.js`, so the page opens on it at once; without them it is generated. After changing the code run `node build.js --first`, which makes all three again.
 
 ## Use it from the command line
 
@@ -223,7 +267,7 @@ Sizes: `S` 5 km, `M` 10 km, `L` 15 km, `100km` (110 m cells) and `1000km` (1 km 
 
 ### Roads and towns
 
-Choose how much in the viewer under **Roads and towns** (normal is on from the start), or add `--people` on the command line, and the finished map gets roads, bridges, tunnels, towns and villages. On the command line it is off by default. It never changes the map underneath, apart from the cuts and banks of the roads. `--traffic 0.3`, `1` or `4` sets how busy the place is, and `--density 0.4`, `1` or `5` how many towns there are: with little traffic the roads go round the hills, with a lot a motorway with viaducts and tunnels pays for itself. The `.glb` and the pictures include them, the `.json` lists them. The land around them is used too: ploughed fields, vineyards and farms on the plains, woods on the steep ground, industry near the main roads, parks and schools among the houses. How it decides, and how it compares with real places: [MATH.md](MATH.md#roads-and-towns).
+Choose how much in the viewer under **Roads and towns** (normal is on from the start), or add `--people` on the command line, and the finished map gets roads, bridges, tunnels, towns and villages. On the command line it is off by default. It never changes the map underneath, apart from the cuts and banks of the roads. `--traffic 0.3`, `1` or `4` sets how busy the place is, and `--density 0.4`, `1` or `5` how many towns there are: with little traffic the roads go round the hills, with a lot a motorway with viaducts and tunnels pays for itself. The `.glb` and the pictures include them, the `.json` lists them. In the viewer an economy is added as well (`economy: true` in code). The land around them is used too: ploughed fields, vineyards and farms on the plains, woods on the steep ground, industry near the main roads, parks and schools among the houses. How it decides, and how it compares with real places: [MATH.md](MATH.md#roads-and-towns).
 
 ## Use it from code
 
@@ -235,6 +279,7 @@ const t = generateTerrain({ type: 'mountains', seed: 8, size: 'M' });
 // t.flow:    km2 of land draining through each cell
 // t.lakes, t.falls: lakes (kind: 'lake', 'reservoir' or 'pond') and waterfalls; leave them out with lakes: false, falls: false, dams: false
 // t.place: the real place the ground is copied from; t.rock: per cell, index in ROCKS (name, density in t/m3); t.plants: 0 bare to 1 dense; t.colour: rgb
+// with people: true, t.people: places, roads, streets, buildings; with economy: true as well, t.economy: who makes what, and the trades
 // with steps: true, t.steps: [{ label, width, height, cellSize, heights }, ...], how the map took shape
 ```
 
@@ -247,7 +292,8 @@ const t = generateTerrain({ type: 'mountains', seed: 8, size: 'M' });
 - The sea floor is a plain smooth ramp.
 - Close to the camera the viewer smooths the surface and adds a fine grain, a few tiles at a time. This is only for looking: the files keep the original cells.
 - With `--plains`, and for islands and fjords at 100 km and above, an older and less realistic model is used. `hills` and `coast` ignore `--plains` and exist only up to `L`.
-- The plan of roads and towns copies Italian hill country everywhere; only the look of the houses changes with the place. The outskirts of towns are emptier than the real ones measured. They make an M map take about 5 to 20 s in total. A 100 or 1000 km map with houses takes about one to two minutes; the viewer works in the background and stays usable. At 1000 km towns and roads are drawn 8 times larger than life, so one building stands for a whole block, and there are no tunnels.
+- The plan of roads and towns copies Italian hill country everywhere; only the look of the houses changes with the place. The countryside far from towns has fewer buildings than the real one, and a town between two wide rivers does not cross them with its streets. Roads and towns make an M map take about 5 to 20 s in total. A 100 or 1000 km map with houses takes about one to two minutes; the viewer works in the background and stays usable. At 1000 km towns and roads are drawn 8 times larger than life, so one building stands for a whole block, and there are no tunnels.
+- The economy shares out work, not money: there are no wages and no transport costs. How good each way of working is, and how rich the deposits are, is our estimate.
 - Rivers are still too steep at the top and too flat at the bottom.
 - An `L` map takes about 3 to 10 s, the big sizes 10 to 40 s.
 

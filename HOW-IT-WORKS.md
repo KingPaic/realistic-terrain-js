@@ -6,6 +6,8 @@ Most map generators stack layers of digital static, called *noise*, to make lump
 >
 > Want the formulas? They are in [MATH.md](MATH.md).
 
+![One picture for each type of land, with what shapes it](examples/types.gif)
+
 ---
 
 ## 1. Sculpting the land
@@ -60,6 +62,15 @@ Every type of land uses the same water-carving engine, with a few rules of its o
 
 ![Glaciers and frost carving the high mountains](examples/gen_2_refine.gif)
 
+### 💧 Lakes, falls and one last erosion
+
+1. **Lakes.** In the mountains a glacier dug a hollow and left a rim of stones. The computer looks along the streams for such places, fills them up to the rim, and drops every one that would spill over the side.
+2. **Ponds.** Farmers dig them into a gentle slope, a little lower than the meadow around. No dyke, no square corners.
+3. **Waterfalls.** They stand where a side valley hangs above the main one, or where hard rock lies on soft. The falling water digs a pool below: the higher the fall, the larger the pool.
+4. **One more erosion.** Lakes and falls changed the ground, so the streams dig their beds once more, from the top down to the sea. Where they cut too steep, the banks slide. Earth opens wide and soft, hard rock keeps its gorge.
+
+Streams start thin. When two meet, their water adds up, so the river below is wider, but not twice as wide: it is also deeper and faster.
+
 ---
 
 ## 3. Building roads and towns
@@ -75,8 +86,6 @@ Temperature and rain decide the plants: a canyon gets bare red soil, scrub and j
 Every spot gets a score for how good it is to live there. Flat, low ground near a river or the coast scores highest, with a bonus for hilltops. The best spot becomes the largest town, the next best the second, and so on: a few big centres and many small villages.
 
 ### 🛣️ Deciding what to build
-
-![Roads laid from the busiest to the smallest](examples/gen_3_roads.gif)
 
 Traffic between two towns depends on how big they are and how far apart. The system then plans like an engineer with a budget:
 
@@ -94,13 +103,37 @@ So a quiet lane winds around a hill to stay cheap, while a busy motorway goes st
 
 ### 🏘️ Town zones and farms
 
-![A town growing along its roads, then the fields](examples/gen_4_buildings.gif)
+![Roads first, then a town growing from its centre, then the fields](examples/gen_4_buildings.gif)
 
 | Where | What you find |
 |---|---|
 | 🏛️ **Centre** | dense old streets, squares, schools and parks |
 | 🏭 **Outskirts** | industry, on flat ground near main roads and junctions |
 | 🚜 **Countryside** | a patchwork of fields where it is flat, woods where it is steep |
+
+### 🏙️ When a town becomes a city
+
+A village is a few houses along a road. As it grows, its shape changes:
+
+- **An old town** keeps its narrow, tangled streets in the middle. Around them, where the walls once stood, runs a **ring road with trees**.
+- **Outside the ring** the streets are straight and regular, planned block by block.
+- **A big city** cannot fit everything in one centre, so new centres appear around the first.
+
+![An old centre inside its ring of trees, regular streets outside](examples/new_city.jpg)
+
+### 🧺 Who makes what
+
+When the towns are there, the computer asks a simple question: can these people live on what they make?
+
+1. **Count what they need** in a year: food, timber, stone, bricks, metal, electricity, goods, hospitals and offices.
+2. **Look at what nature put where**: good soil, grass, woods, fish, clay, ore, falling water, wind.
+3. **Share out the work.** Every place does what it is *better at than the others*. A village with grass keeps cows, one near clay makes bricks, the largest town has the hospital.
+4. **Let prices move.** When something is short its price goes up, so more people make it, until there is enough of everything for everybody.
+5. **Build it.** Quarries, mines, sawmills, silos, wind turbines and power stations appear near what they use, with a lane to the road.
+
+No clay nearby? Then cement is burnt from any rock: it works, but takes more people. If the land is too poor for all, some leave.
+
+![Land of each place coloured by its main work, with the trades between them](examples/new_economy.jpg)
 
 ---
 
@@ -112,7 +145,9 @@ The maps are not just judged by eye. Generated worlds and real places, including
 
 - Generated rivers are a little too steep near the top and too flat near the bottom.
 - Canyon walls look a little more ragged than real ones.
-- Real countryside is full of lone houses and tiny hamlets. Generated maps are still too tidy outside the towns.
+- Real countryside is full of lone houses and tiny hamlets. Far from the towns, generated maps still have too few.
+- A town between two wide rivers stays on its side: its streets do not cross them.
+- The economy counts work, not money.
 - The flowing water in the viewer is simplified, so that it moves smoothly in real time. It never changes the map.
 
 ---

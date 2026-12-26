@@ -130,6 +130,9 @@ Known misses: rivers are too concave (steep at the top, flat at the bottom), can
 
 - M. L. Messager and others, [*Global prevalence of non-perennial rivers and streams*](https://www.nature.com/articles/s41586-021-03565-5), Nature, 2021.
 - I. Haviv and others, [*Evolution of vertical knickpoints (waterfalls) with resistant caprock*](https://researchportalplus.anu.edu.au/en/publications/evolution-of-vertical-knickpoints-waterfalls-with-resistant-capro/), Journal of Geophysical Research, 2010.
+- L. B. Leopold, T. Maddock, *The Hydraulic Geometry of Stream Channels and Some Physiographic Implications*, USGS Professional Paper 252, 1953. Later exponents: E. Wohl, [*Limits of downstream hydraulic geometry*](https://www.uvm.edu/%7Epbierman/classes/gradsem/2005/papers/wohl2004.pdf), Geology, 2004, and the US EPA study of [*channel width in wadeable streams*](https://digitalcommons.unl.edu/usepapapers/100/).
+- J. S. Scheingross, M. P. Lamb, [*Mass balance controls on sediment scour and bedrock erosion in waterfall plunge pools*](https://lamb.caltech.edu/documents/19813/Scheingross_Lamb_2021.pdf), Geology, 2021.
+- A. D. Howard, *A detachment-limited model of drainage basin evolution*, Water Resources Research, 1994.
 - A. S. Goudie, [*Waterfalls: forms, distribution, processes and rates of recession*](https://pressto.amu.edu.pl/index.php/qg/article/view/27731), Quaestiones Geographicae, 2020.
 - Eawag, [*1200 new glacial lakes discovered*](https://www.eawag.ch/en/news-agenda/news-portal/news-detail/1200-new-glacial-lakes-discovered/).
 
@@ -145,13 +148,9 @@ with some noise on both numbers. Each bed is then laid a few metres below the re
 
 ## Roads and towns
 
-Roads, from the busiest to the smallest:
+Roads first, from the busiest to the smallest, then streets, houses and fields from the centre outwards:
 
-![Roads being laid](examples/gen_3_roads.gif)
-
-Streets, houses and fields, from the centre outwards:
-
-![A town being built](examples/gen_4_buildings.gif)
+![Roads being laid, then a town being built](examples/gen_4_buildings.gif)
 
 Built after the erosion, only when asked for (`people: true`). `src/people.js` keeps the untouched ground in `t.natural`.
 
@@ -198,6 +197,17 @@ $$\theta = \tfrac14   \mathrm{atan2}\Big(\sum_i w_i \sin 4\theta_i, \sum_i w_i \
 
 A street stops at water, at a house, where it gets too steep, or where it meets another street. New ones are opened from the centre outward until there is room for everybody.
 
+**Larger towns.** Growth changes how a town is built, not only how wide it is:
+
+- *Over 4,000 people* an old town or a port gets a ring road with trees, 170 to 520 m from the centre: where walls came down, many European towns laid a boulevard. Inside it the streets stay narrow and tangled. Outside they turn towards one common direction, with a street about every 115 m, close to the 113 m blocks of Cerdà's plan for Barcelona.
+- *Over 50,000 people* there is a business district, and secondary centres around the first:
+
+$$n = \left(\frac{P}{50000}\right)^{0.64}, \text{ from 1 to 8}$$
+
+  The number of centres grows more slowly than the people: congestion makes a new one pay only now and then (Louf and Barthelemy, 2013). Measured exponents go from about 0.6 to 0.8; 0.64 is our choice inside that range.
+
+![An old centre inside its ring of trees, regular streets outside](examples/new_city.jpg)
+
 **Houses.** Houses stand partly on the front, in short uneven groups, and about half behind them, up a drive. Nothing is built within a few metres of the rivers, measured on the same smooth line that is drawn.
 
 **Zones.** The land around and inside the towns follows the logic of a town plan. Who can pay most for being central gets the centre (Alonso, 1964), so uses form rings; the size of the rings grows with the square root of the people (Lemoy and Caruso, 2021). Our unit is
@@ -212,23 +222,25 @@ which gives about 1.1 km for 25,000 people. The Italian rules for town plans (DM
 - *Plots* come from a register: districts of about 900 m (a Voronoi diagram), each cut into fields of about 240 by 125 m in its own direction. One plot has one crop. Farms stand along them, about one every 45 hectares.
 
 
-Real and generated towns were measured in rings of $r_0$: ten real ones (Correggio, Suzzara, Guastalla, Casalmaggiore, Cesenatico, Mondovì, Lugo, Pontedera, Senigallia, Osimo), of which the last four were kept aside and not used for tuning, and seven generated ones on three maps. Median, with the lowest and highest in brackets:
+Real and generated towns were measured in rings of $r_0$: ten real ones (Correggio, Suzzara, Guastalla, Casalmaggiore, Cesenatico, Mondovì, Lugo, Pontedera, Senigallia, Osimo), and the eleven generated towns over 3,000 people of six maps. Median, with the lowest and highest in brackets:
 
 | Distance from the centre | Ground covered by buildings, real | Generated | Buildings per hectare, real | Generated |
 |---|---|---|---|---|
-| 0 to 0.5 $r_0$ | 23% (18 to 36) | 19% (12 to 23) | 9.0 | 9.6 |
-| 0.5 to 1 | 15% (6 to 21) | 8% (6 to 13) | 5.4 | 3.7 |
-| 1 to 1.5 | 6.6% (2.8 to 13) | 5.3% (1.6 to 10) | 2.0 | 1.9 |
-| 1.5 to 2.2 | 4.4% (2.4 to 6.9) | 0.7% (0.2 to 1.8) | 1.2 | 0.3 |
-| 2.2 to 3 | 2.7% (0.2 to 3.7) | 0.4% (0 to 2.4) | 0.6 | 0.1 |
+| 0 to 0.5 $r_0$ | 23% (18 to 36) | 21% (5 to 27) | 9.0 | 12.8 |
+| 0.5 to 1 | 15% (6 to 21) | 11% (3 to 15) | 5.4 | 5.2 |
+| 1 to 1.5 | 6.6% (2.8 to 13) | 6.8% (2.5 to 13) | 2.0 | 3.5 |
+| 1.5 to 2.2 | 4.4% (2.4 to 6.9) | 1.5% (0.6 to 5) | 1.2 | 0.6 |
+| 2.2 to 3 | 2.7% (0.2 to 3.7) | 0.4% (0.1 to 1.1) | 0.6 | 0.2 |
 
-The estates are 2.15 $r_0$ from the centre, against 1.9 in the real towns; services take 11% of the inner ring, against 13%. **The gap:** real countryside is full of scattered houses, workshops and hamlets, and the generated one has far fewer. Generated towns also have fewer services in the second ring (5% against 14%).
+**The gaps:** beyond one and a half $r_0$ the real countryside still has two to three times as many buildings. And a town caught between two wide rivers does not cross them with its streets, so it stays too thin: the 5% in the first row is one of those.
+
+The land uses below were drawn with an earlier version, before the ring roads and the regular quarters.
 
 ![Land use of four real towns and four generated ones](examples/zones_comparison.png)
 
 Real land use in the picture: © OpenStreetMap contributors (ODbL) and ESA WorldCover 2021 (CC BY 4.0).
 
-**Measured against** four Italian hill and mountain areas and two motorway areas in OpenStreetMap (medians, 10 km maps, a few seeds):
+**Streets and roads, measured with that same earlier version against** four Italian hill and mountain areas and two motorway areas in OpenStreetMap (medians, 10 km maps, a few seeds):
 
 | | Real | Generated |
 |---|---|---|
@@ -247,7 +259,51 @@ Real land use in the picture: © OpenStreetMap contributors (ODbL) and ESA World
 **Assumptions, not measurements:** *k*, the traffic at which a road changes class, the discount rate of 3%, 1.4 people per vehicle, 0.25 euros per km and most unit costs. The value of time, 14.72 euros per hour, is from the 2022 guidelines of the Italian transport ministry. At 100 km roads, tunnels and houses are laid finer than the 111 m grid, each building stands for 4 to 13 people, and more when a map would pass 36,000 buildings. At 1000 km towns and road widths are drawn 8 times larger than life, or they could not be seen: one building stands for a block of about 80 m. A smooth random field makes some ground up to about twice as costly there, so that long roads bend.
 
 
-Sources: E. Galin and others, [*Procedural Generation of Roads*](https://perso.liris.cnrs.fr/egalin/Articles/2010-roads.pdf), 2010, and [*Authoring Hierarchical Road Networks*](https://perso.liris.cnrs.fr/eric.guerin/download/pg2011.pdf), 2011; A. Emilien and others, [*Procedural Generation of Villages on Arbitrary Terrains*](https://perso.liris.cnrs.fr/egalin/Articles/2012-villages.pdf), 2012; R. Louf, P. Jensen, M. Barthelemy, [*Emergence of hierarchy in cost-driven growth of spatial networks*](https://arxiv.org/pdf/1305.3282), 2013; W.-S. Jung and others, [*Gravity model in the Korean highway*](https://arxiv.org/pdf/0710.1274), 2008; M. Barthelemy, A. Flammini, [*Modeling urban street patterns*](https://arxiv.org/pdf/0708.4360), 2008; W. Alonso, *Location and Land Use*, 1964; R. Lemoy, G. Caruso, [*Radial analysis and scaling of urban land use*](https://doi.org/10.1038/s41598-021-01477-y), Scientific Reports, 2021; Y. Parish, P. Müller, *Procedural Modeling of Cities*, 2001; Italian town planning standards, [DM 1444/1968](https://www.gazzettaufficiale.it/eli/id/1968/04/16/1288Q004/sg); Italian road design rules, [DM 5/11/2001](https://moodle2.units.it/pluginfile.php/381626/mod_resource/content/1/DM_2001.pdf).
+Sources: E. Galin and others, [*Procedural Generation of Roads*](https://perso.liris.cnrs.fr/egalin/Articles/2010-roads.pdf), 2010, and [*Authoring Hierarchical Road Networks*](https://perso.liris.cnrs.fr/eric.guerin/download/pg2011.pdf), 2011; A. Emilien and others, [*Procedural Generation of Villages on Arbitrary Terrains*](https://perso.liris.cnrs.fr/egalin/Articles/2012-villages.pdf), 2012; R. Louf, P. Jensen, M. Barthelemy, [*Emergence of hierarchy in cost-driven growth of spatial networks*](https://arxiv.org/pdf/1305.3282), 2013; W.-S. Jung and others, [*Gravity model in the Korean highway*](https://arxiv.org/pdf/0710.1274), 2008; M. Barthelemy, A. Flammini, [*Modeling urban street patterns*](https://arxiv.org/pdf/0708.4360), 2008; W. Alonso, *Location and Land Use*, 1964; R. Lemoy, G. Caruso, [*Radial analysis and scaling of urban land use*](https://doi.org/10.1038/s41598-021-01477-y), Scientific Reports, 2021; Y. Parish, P. Müller, *Procedural Modeling of Cities*, 2001; R. Louf, M. Barthelemy, [*Modeling the polycentric transition of cities*](https://arxiv.org/abs/1309.3961), 2013; [the Cerdà plan](https://www.wikipedia.org/wiki/The_Cerd%C3%A1_Plan); Italian town planning standards, [DM 1444/1968](https://www.gazzettaufficiale.it/eli/id/1968/04/16/1288Q004/sg); Italian road design rules, [DM 5/11/2001](https://moodle2.units.it/pluginfile.php/381626/mod_resource/content/1/DM_2001.pdf).
+
+## Who makes what
+
+![Land of each place coloured by its main work, with the trades between them](examples/new_economy.jpg)
+
+Code: [src/economy.js](src/economy.js). A pass of its own after roads and towns. Left out, the map stays exactly as it was. The aim is an area that can supply itself: enough of ten goods for everybody who lives there.
+
+**What people need.** 450 jobs for every 1,000 people, shared as in Italy (World Bank, 2023): 3.6% on the land, 26.6% in industry, 69.8% in services. 261 of them are work every place does for itself (shops, schools, building sites). The other 189 make goods that can be traded:
+
+| Good | Jobs per 1,000 people | Good | Jobs per 1,000 people |
+|---|---|---|---|
+| Grain, fruit, vegetables | 8 | Metal | 12 |
+| Milk, meat, fish | 6 | Electricity | 5 |
+| Timber | 2 | Food industry | 12 |
+| Stone and gravel | 6 | Manufactured goods | 50 |
+| Bricks and cement | 4 | Offices, hospital, high schools | 84 |
+
+The split inside the three groups is our choice.
+
+**What nature gives.** Each place owns the land nearest to it, a little farther for a large one. There we count fields, grass, woods, sea and falling water, and look for deposits: ore in hard rock high up, stone on hard slopes, gravel 60 to 1,100 m from the rivers, clay farther out on the flat. Limits come from numbers such as 0.17 hectares of fields to feed a person (Kastner and others, 2012), 5 m³ of wood growing on a hectare each year, of which half is cut, and 0.5 m³ used by each person (from the FAO world total). A river gives
+
+$$P = 9.81\,Q\,h \cdot 0.8 \ \text{kW}$$
+
+with $Q$ the flow in m³/s, 60% of the rain on the land above, and $h$ the fall in metres.
+
+Every good also has a way that needs no gift of nature, only more work: greenhouses, indoor livestock, tree plantations, rubble used again, scrap metal, sun.
+
+**Who does it.** Nobody needs to be the best at anything: a place does what it is *relatively* better at (Ricardo, 1817). If $a_{rk}$ is what one worker of place $r$ makes in way $k$ and $p$ the price of that good, the share of its workers who choose it is
+
+$$s_{rk} = \frac{(p\,a_{rk})^{\theta}}{\sum_j (p_j\,a_{rj})^{\theta} + 0.3^{\theta}}, \qquad \theta = 13$$
+
+This is the form of Eaton and Kortum (2002). The last term is work sold outside the map. Prices then move until there is 2% more than needed of everything:
+
+$$p_g \leftarrow p_g \left(\frac{1.02\,D_g}{S_g}\right)^{0.12}$$
+
+Where nature gives little, more people work, up to 55 in 100. If that is still not enough, some leave. Offices and hospitals look for the largest town, the easiest to reach for all (Christaller, 1933); factories work better where many do it together. What is left over goes to the nearest place that lacks it.
+
+**On the ground**, on maps up to 15 km, the main work of each place is built: quarries and pits are dug, mines, sawmills, silos, greenhouses, wind turbines, solar fields and power stations stand near what they use, with a lane to the nearest road. The heavy ones go to the material and not to the market, as in Weber (1909).
+
+**Choices of ours, not measurements:** the value of $\theta$, the 0.3, how fast each way of working is, and how rich a deposit is. Money, wages and transport costs are not in the model, and distance only decides who buys from whom.
+
+`node test.js economy` checks that there is enough of all ten goods, that every place is known for something it really makes, and that nothing is built in water, on a road or on a house.
+
+Sources: J. Eaton, S. Kortum, *Technology, Geography, and Trade*, Econometrica, 2002; W. Christaller, *Die zentralen Orte in Süddeutschland*, 1933; A. Weber, [*Theory of the location of industries*](https://transportgeography.org/contents/chapter2/transport-and-location/weber-location-triangle/), 1909; T. Kastner and others, [*Global changes in diets and the consequences for land requirements for food*](https://www.rug.nl/news/2012/04/object1080401189?lang=en), PNAS, 2012; FAO, [*Global forest products facts and figures*](https://openknowledge.fao.org/items/cbe4a089-f789-476c-95a5-5c39d5a4cf74); USGS, [*Porphyry copper deposit model*](https://www.usgs.gov/publications/porphyry-copper-deposit-model); [jobs in Italy by sector](https://statista.com/statistics/1202973/distribution-of-employment-in-italy-by-sector).
 
 ## Climate: temperature, rain, damp air, snow
 
@@ -364,7 +420,7 @@ On the 100 km maps beaches only colour the shore, on the 1000 km ones they are l
 
 Code: [src/waters.js](src/waters.js). All of it exists on maps up to 15 km. Where the ground does not ask for it, there is none: many maps have no waterfall and most have no dam.
 
-**Natural lakes.** A lake needs a hollow with a rim. In the mountains a glacier digs the hollow and its moraine is the rim. At every point of a small stream (less than 40 km² of land draining into it) a rim of 2.5 to 10.5 m is tried, and the ground behind it is filled up to that level by a search from cell to cell. The place is dropped if the water would spill over a side. The rest are ranked by
+**Natural lakes.** A lake needs a hollow with a rim. In the mountains a glacier digs the hollow and its moraine is the rim. At every point of a small stream (less than 40 km² of land draining into it) a rim of 2.5, 4 or 6 m is tried, and the ground behind it is filled up to that level by a search from cell to cell. The place is dropped if the water would spill over a side or go round the rim. The front is an uneven arc bent towards the ice at its sides, as moraines are, so no shore is a straight line. The rest are ranked by
 
 $$\text{score} = \frac{\min(A,\,9)}{(30+w)(4+e)}$$
 
@@ -373,6 +429,8 @@ with $A$ the area in hectares, $w$ the width of the rim and $e$ its height in me
 $$d(x) = D\left(1-e^{-0.17\,x/D}\right), \qquad D = .045\sqrt{A_{m^2}}\ \text{, between 3 and 18 m}$$
 
 Lakes of this kind are mostly small in nature too: of the glacial lakes formed in Switzerland since 1850, more than 90% are under one hectare (Eawag, 2021). Ours are 0.5 to 21 hectares, because one cell of the map is already 0.06.
+
+The stream leaves over a sill just under the level of the lake. Only once it is clear of the shore does it run down the front of the moraine, 16 m in 100, so the lake never drains into its own outlet. The ground around the water is never left lower than the water.
 
 **Dams.** There is one at most, and only if all of this holds:
 
@@ -385,7 +443,7 @@ Lakes of this kind are mostly small in nature too: of the glacial lakes formed i
 
 These limits are our choice. In 21 maps tried, two got a dam (187 and 175 m long).
 
-**Ponds.** People dig them for the dry months: beside the fields, and more often on high pastures, where the cattle drink. They are 0.3 to 0.7 hectares, 1.6 to 3.2 m deep, on ground less steep than 9% (15% on pastures), with the earth heaped up around them. Up to 0.16 per km² of field and 0.45 per km² of pasture.
+**Ponds.** People dig them for the dry months: beside the fields, and more often on high pastures, where the cattle drink. They are 1.6 to 3.2 m deep, on ground less steep than 6% (8.5% on pastures). The shore is an uneven oval, and the water lies 0.8 m under the lowest ground around it: the basin is cut into the slope, with banks of 13%, so there is no dyke to hold it up. Up to 0.16 per km² of field and 0.45 per km² of pasture.
 
 **Waterfalls.** They are born where a side valley hangs above the main one, or where hard rock lies over soft, and then walk upstream, because the falling water digs at the foot of the step (Haviv and others, 2010; Goudie, 2020). So the steps are looked for along the streams: at least 11 m of drop with a slope over 42%, steeper than the bed above it. They are ranked by
 
@@ -393,9 +451,35 @@ $$s = \min(D, 45)\,A^{0.3}\,(1 + \tfrac12 k)\,(1.4 - S_{up})$$
 
 times a factor that prefers short, steep steps, where $D$ is the drop, $A$ the land draining there, $k$ the hardness of the rock (−0.6 to 1) and $S_{up}$ the slope above the lip: a gentle valley above a step is the mark of a hanging valley. The bed is then cut down to the foot, with a niche around it. In the viewer the wall behind the water is a mesh of its own, with banks of rock, blocks and cracks.
 
-**Rivulets.** Most streams are tiny, and 51 to 60% of the length of the world's rivers stops flowing at least one day a year (Messager and others, 2021). So below 2 km² of drained land the water is $2.6\sqrt{A}$ metres wide, above 9 km² it is $6.5\,A^{0.42}$, with a gradual change between. The small ones wind more, and dry out here and there into a bed of stones.
+**The pool below.** Falling water digs a pool at its foot, larger where the fall is higher and the stream bigger. Its radius in metres is
 
-`node test.js waters` checks that the shore holds the water all around, no house or road is in a lake, dams follow the rules above, falls are true steps and rivulets are thin.
+$$r = 1.2\sqrt{A} + 1.9\sqrt{D}$$
+
+This law is our choice. It was set so that a fall of 3 m makes a pool of about 4 m, as at Switzer Falls in California (Scheingross and Lamb, 2021). Around it the ground climbs gently from a rim of gravel.
+
+**Rivulets.** Most streams are tiny, and 51 to 60% of the length of the world's rivers stops flowing at least one day a year (Messager and others, 2021). The small ones wind more. A stream has water from end to end or is a dry bed of stones from end to end, never in pieces. It can be dry only if it drains less than 1.5 km² and no lake, waterfall or stream with water feeds it: about a third of those are, two thirds in a canyon (our choice).
+
+**How rivers grow.** The flow of a river is the rain that falls on the land above it. We take the same runoff everywhere, so the flow $Q$ is proportional to the drained area $A$. Where two streams meet, the flows add up, not the widths:
+
+$$Q_3 = Q_1 + Q_2, \qquad w = 4\sqrt{A} \;\Rightarrow\; w_3 = \sqrt{w_1^2 + w_2^2}$$
+
+with $w$ in metres and $A$ in km²: 1.3 m for 0.1 km², 4 m for 1, 13 m for 10, 40 m for 100. Two rivers of 10 m make one of 14 m, not of 20: the larger river is also deeper and faster. The square root of the flow is the classic downstream relation of Leopold and Maddock (1953). Studies since then found exponents from 0.3 to 0.9 for width against flow, and 0.22 to 0.38 for width against area in small streams of the United States, so ours grow faster than those. The factor 4 is our choice. A stream starts thin and reaches its width in the first 260 m, unless a lake feeds it. Maps with cells over 60 m keep $6.5\,A^{0.42}$.
+
+**Flat water.** The level is taken from the lower of the two banks and only goes down along the course; across the river it is the same from side to side. On steep ground it follows the bed down without steps, with white water and small waves that are only drawn. A river that enters or leaves a lake meets it at the level of the lake.
+
+**Smooth banks.** A stream can be narrower than a texel of the map (8 m), so its edge is not read from a picture. Each texel only says which point of the stream is near, and the distance is measured from a smooth curve: around every point a parabola from the middle of one piece to the middle of the next (a quadratic B-spline). The water is where the distance is less than half the width, so there are no gaps and no teeth in the bends, and where two streams meet their waters join. The program and the shader do the same sum.
+
+**The last erosion.** Lakes and falls change the ground the rivers had made, so the rivers work once more, from the top down. First gravel fills the hollows in front of a bump across a stream, up to 6 m. Then the beds are cut in 6 steps with the stream power law (Howard, 1994), solved from the mouth upwards as in part 3:
+
+$$z_i \leftarrow \frac{z_i + F z_{down}}{1+F}, \qquad F = 0.16\sqrt{A}\,(1-0.7\,k)$$
+
+with $A$ in km² and $k$ from 0 (earth) to 1 (hard rock or canyon). A bed never sinks more than $\min(5,\ 1.2+0.8\sqrt{A})\,(1-0.6\,k)$ metres, and less just below a lake, which has already caught the stones that do the cutting. Then the banks give way, up to 7 cells from the water: where the slope to a neighbour is over the angle of rest, 30% of the excess slides down, 24 times:
+
+$$\tan\theta = 0.5 + 0.7\,k$$
+
+So banks of earth open wide (27°) and are then rounded, and gorges stay where the rock is hard (50°). No point sinks more than 12 m: more would mean that something is wrong with the river, not with its banks. The factors, the limits and the two angles are our choice.
+
+`node test.js waters` checks that flows add up at the confluences and no river shrinks on its way down, the water has no gaps, its edge is smooth and it is flat from bank to bank (a few points in a hundred may differ), no road ends on an unfinished bridge, the shore holds the water all around, no house or road is in a lake, dams follow the rules above, falls are true steps and rivulets are thin.
 
 ## High mountains
 
@@ -468,3 +552,9 @@ Flow between two cells follows Bates, Horritt and Fewtrell (2010), with Manning 
 $$q' = \frac{q + g h \Delta t S}{1 + g \Delta t n^2 |q| / h^{7/3}}$$
 
 where q is the flow per metre of width, h the depth of the flow, S the slope of the water surface and n the roughness. A cell never gives more water than it holds.
+
+## Trees in the viewer
+
+Code: [src/trees.js](src/trees.js). A map can show many thousands of trees, so each one is a single flat picture turned to the camera. Ten kinds are built leaf by leaf when the page opens and photographed from 32 sides: 8 around, at 8°, 33°, 58° and 83° above the ground. A tree on the map mixes the three photographs nearest to where the camera is.
+
+Mixed as they are, the pictures would fade into each other like ghosts. So every point of the flat picture is first moved onto the crown, thought of as an egg of the size measured on that kind, and looked up in each photograph where that photograph saw it. The leaves then turn with the tree. The sums are done on a tree one unit tall and wide, and stretched afterwards, so wide trees do not bend. The nearest trees, up to 36, are drawn leaf by leaf.

@@ -1,11 +1,11 @@
 # How to use the viewer
 
-Open `index.html`, or the [online version](https://kingpaic.github.io/realistic-terrain-js/). Nothing to install.
+Open `index.html`, or the [online version](https://kingpaic.github.io/realistic-terrain-js/). Nothing to install. The first map is already made and opens at once. The first time, the 3D view takes up to half a minute to get ready: meanwhile you see the map from above.
 
 1. Choose a **type** and a **size**, and a **seed**: the same number always gives the same map. Above 15 km the simulation is not that accurate: one height every 111 m at 100 km, every km at 1000 km.
-2. Under **Roads and towns** choose none, few, normal or many, then generate.
+2. Under **Roads and towns** choose none, few, normal or many. **Economy: who makes what** shares out the work between the places; untick it to skip that step. Then generate.
 3. Drag the bar at the bottom, or press **Play**, to see how the map took shape. **Rain** shows where water gathers.
-4. Change the view to see the relief, the heightmap, the rivers or the road graph.
+4. Change the view to see the relief, the heightmap, the rivers, the road graph or **Who makes what**. There every place is coloured by its main work and lines show the trades. Point at a place to read what it makes and why.
 5. Use the buttons to download the heightmap, water map, picture, 3D model or road graph.
 
 | To | Do this |
