@@ -17,7 +17,7 @@ layout(location=0)in vec3 p;layout(location=1)in vec2 k;layout(location=2)in vec
 void main(){vec3 o=vec3(at.x,at.y*e,at.z);D=length(o-eye);float a=tint.a*6.2832,c=cos(a),s=sin(a),keep=1.-smoothstep(${(FAR * .72).toFixed(1)},${FAR.toFixed(1)},D);vec3 q=p;q.xz*=1.+fat*smoothstep(8.,70.,D);q=vec3(q.x*c-q.z*s,q.y,q.x*s+q.z*c)*at.w*vec3(look.x*2.,1.,look.x*2.);q.y*=keep;
 q.xz+=(look.yz-.5)*2.*q.y;float g=sin(time*1.7+at.x*.21+at.z*.17)*.5+sin(time*3.1+at.x*.9+look.w*6.)*.28+sin(time*.6+at.x*.03)*.5;q.xz+=vec2(.8,.6)*g*stiff*p.y*p.y*at.w*.22;C=mix(own,tint.rgb*k.x,k.y)*mix(1.,k.x,1.-k.y);gl_Position=m*vec4(o+q,1.);}`;
   const FS = `#version 300 es
-precision mediump float;in vec3 C;in float D;uniform vec4 far;out vec4 o;void main(){o=vec4(mix(C,far.rgb,.35*smoothstep(abs(far.w)*.7,abs(far.w)*2.6,D)),1.);}`;
+precision mediump float;in vec3 C;in float D;uniform vec4 far;out vec4 o;${root.TerrainStyles.GLSL.grass}void main(){o=vec4(mix(style>.5?dyeGrass(C):C,far.rgb,.35*smoothstep(abs(far.w)*.7,abs(far.w)*2.6,D)),1.);}`;
 
   /** one square: lists of [x, ground, z, size, red, green, blue, turn, width, lean x, lean z, phase] by kind, best first */
   function sow(I, J, env) {
@@ -47,7 +47,7 @@ precision mediump float;in vec3 C;in float D;uniform vec4 far;out vec4 o;void ma
       if (cells.size > 260) for (const [k, c] of [...cells].sort((a, b) => a[1].used - b[1].used).slice(0, cells.size - 260)) if (c.used !== frame) { free(c); cells.delete(k); }
       gl.useProgram(P); gl.uniformMatrix4fv(u.m, false, m); gl.uniform1f(u.e, e); gl.uniform1f(u.time, time); gl.uniform3f(u.eye, ...eye); gl.uniform4f(u.far, ...far); for (const [d, c] of show) for (const g of c.o) { const K = KIND[g.k], close = d < 22 || !g.far; if (!g.far && d > 60) continue; gl.uniform1f(u.stiff, K[2]); gl.uniform1f(u.fat, K[3]); gl.bindVertexArray(close ? g.near : g.far); gl.drawArraysInstanced(gl.TRIANGLES, 0, close ? K[0].n : K[1].n, Math.ceil(g.n * Math.min(1, Math.max(.35, 1.25 - d / 80)) * (.4 + .6 * rich))); } gl.bindVertexArray(null); return waiting;
     }
-    return { draw, clear, cells };
+    return { draw, clear, cells, style: n => { gl.useProgram(P); gl.uniform1f(gl.getUniformLocation(P, 'style'), n); } };
   }
   const api = { create, sow, MESH }; if (typeof module !== 'undefined' && module.exports) module.exports = api; root.TerrainGrass = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

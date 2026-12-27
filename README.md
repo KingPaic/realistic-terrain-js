@@ -244,6 +244,17 @@ Somewhere by the lakes, in the woods and up in the mountains there are a hundred
 
 Every map hides at least one, and the same map always hides the same ones in the same places. In a real place the coordinates decide, so two people who copy the same valley find the same things.
 
+### 🎨 The same land, another world
+
+The viewer can draw any map, invented or real, in other styles: a **comic frontier** in ink and rust, a **fantasy** land with lit windows, floating islands and a castle, and a **neon night** of lit towers and wet streets. Same seed, same hills, roads and houses; other shapes, materials and light. [More about it](VIEWER.md#world-styles)
+
+![The same map in the realistic, comic, fantasy and neon styles](examples/styles.gif)
+
+| Comic frontier | Fantasy | Neon night |
+|---|---|---|
+| ![A town in the comic style](examples/style_comic_town.jpg) | ![The same town in the fantasy style](examples/style_fantasy_town.jpg) | ![The same town in the neon style](examples/style_neon_town.jpg) |
+| ![A street in the comic style](examples/style_comic_street.jpg) | ![The same street in the fantasy style](examples/style_fantasy_street.jpg) | ![The same street in the neon style](examples/style_neon_street.jpg) |
+
 ## 🗺️ 7. You take the data
 
 Every map can be read from above, with the values under the mouse:

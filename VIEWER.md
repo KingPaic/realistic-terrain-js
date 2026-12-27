@@ -48,6 +48,21 @@ The bar at the bottom tells the history in chapters: uplift, valleys, gullies, s
 
 Every erosion step is a real one of the generator, with the rivers that flowed in that moment. The frames between one later stage and the next (canyon walls, ice, sea, beaches) are blended. Rock, woods and clouds appear only at the end, when the ground is finished.
 
+## World styles
+
+**View → World style** draws the same land as another world. The seed, the hills, the rivers, the roads and the houses stay where they are; how everything looks changes.
+
+- **Realistic**: the normal look.
+- **Comic frontier**: a dusty land drawn in ink. Flat steps of light, hatching in the shade, striped rock, houses mended with sheets of metal, cactus and flat-topped trees. Out in the country there are wind wheels, water towers, stone mushrooms and arches, bones, wrecks and one fort of scrap.
+- **Fantasy**: steep coloured roofs over timber walls with every window lit, pink, violet and golden trees, giant toadstools, crystals, stone rings, wizard towers, islands that float, a planet with a ring in the sky and one castle. Nobody has an engine: a covered cart and a horse take the place of cars.
+- **Neon night**: the land after dark. Dark towers with lit windows and signs in letters nobody can read, lines of light along the roads, wet ground that mirrors them, cars with light trails, glowing trees and greenhouses, platforms in the sky and one spire taller than everything.
+
+It works on invented maps and on real places, in the car and on foot. The big things of a style always stand in the same places on the same map; on the 100 km and 1000 km maps there are only the colours. The link always holds the choice: `style=realistic`, `style=comic`, `style=fantasy` or `style=neon`. Maps from above and exported files do not change.
+
+![A wind wheel and cactus in the comic style](examples/style_comic_land.jpg)
+![The castle in the fantasy style](examples/style_fantasy_castle.jpg)
+![The spire in the neon style](examples/style_neon_spire.jpg)
+
 ## Maps from above
 
 **View → Maps** has a topographic map with height lines, the rivers, the road graph, the economy, and one heatmap for each kind of data. Point at a place to read its value. The wheel zooms, dragging moves, and the boxes beside the map show or hide rivers, roads, names and relief. On the climate maps the arrow is the wind that brings the rain. How it is worked out: [MATH.md](MATH.md#climate-temperature-rain-damp-air-snow).

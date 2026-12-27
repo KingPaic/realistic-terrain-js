@@ -195,6 +195,14 @@ Go near one and a card tells its name and its story. The throne on the mountain 
 
 ---
 
+### 🎨 The same land in another world
+
+A style never touches the map. It works on three layers, like a film set:
+
+1. **Paint.** Every surface knows what it is: rock, field, roof, wall, water. The style repaints each one in its own way.
+2. **Scenery.** Other trees grow where trees grew, the houses get new roofs, towers or patches, and big things are placed on free ground, always the same ones for the same seed.
+3. **The last touch.** When the picture is finished, the comic style looks for the places where one thing ends and another begins and draws a line of ink there, then flattens the light into a few steps. The fantasy style adds a glow and mist in the valleys. The neon style looks, from every wet spot on the ground, at what a mirror there would show, and paints it faintly on the road.
+
 ## 7. Keeping it honest
 
 The maps are not just judged by eye. Generated worlds and real places, including Italian towns and mountain motorways, are measured side by side: slopes, river curves, dead ends, share of bridges, density of buildings.

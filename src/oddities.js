@@ -210,5 +210,5 @@ vec3 q=at.xyz+vec3(cos(a)*R,y*k,sin(a)*R);gl_Position=m*vec4(q,1.);K=smoothstep(
       gl.bindVertexArray(null);
     };
   }
-  const api = { KINDS, RARITIES, WEIGHTS, place, origin, scale, mesh, create }; if (typeof module !== 'undefined' && module.exports) module.exports = api; root.TerrainOddities = api;
+  const api = { eye, KINDS, RARITIES, WEIGHTS, place, origin, scale, mesh, create }; if (typeof module !== 'undefined' && module.exports) module.exports = api; root.TerrainOddities = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

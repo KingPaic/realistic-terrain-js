@@ -18,6 +18,8 @@ if (size === 'people') {
     const m = T.shapes(a); assert(m.positions.every(Number.isFinite) && m.indices.every(i => i < m.positions.length / 4), type + ': sane 3D'); const g = T.glb(a, 1); assert(new DataView(g.buffer).getUint32(8, true) === g.length); T.render(a, { scale: 1 });
     console.log('ok people', type.padEnd(10), sz, P.places.length + ' places', P.buildings.length + ' houses', Object.entries(P.summary.kinds).map(([k, q]) => k + ' ' + q.km.toFixed(0) + ' km').join(', '));
   }
+  // cuts for the roads never leave a pond standing above its own shore: here a motorway passes beside one
+  if (!names || names.includes('mountains')) { const a = T.generateTerrain({ type: 'mountains', seed: 8, size: 'M', people: true }), W = a.width; for (const k of a.lakes) { const own = new Set(k.cells); if (k.kind === 'pond') for (const c of k.cells) for (const d of [-1, 1, -W, W]) assert(own.has(c + d) || a.natural[c + d] < k.level || a.heights[c + d] > k.level - 1.5, 'a pond cut by a road at ' + k.x + ' ' + k.y); for (const c of k.cells) assert(a.lakeLevel[c] >= 0); } console.log('ok ponds beside roads'); }
   return;
 }
 if (size === 'economy') {   // node test.js economy [type:seed:size,...]: skipped unless asked for, enough of everything, every place sells what it is known for, sites on free dry ground
@@ -91,6 +93,18 @@ if (size === 'details') {   // node test.js details: what is seen only from near
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const m = d.cell(i, j); if (!m) continue; points += m.walls.length; most = Math.max(most, m.walls.length); assert(m.positions.every(Number.isFinite) && m.normals.every(Number.isFinite) && m.indices.every(v => v < m.walls.length), type + ': a broken mesh'); }
     let high = 0; for (const r of P.roads) for (const q of r.points) if (q[3] === 1 && q[2] - h(q[0] * C, q[1] * C) > 40 && P.places.some(p => Math.hypot(p.x - q[0], p.y - q[1]) * C < p.radius * .7)) high++;
     assert(points > 50000 && most < 80000, type + ': details ' + points + ' ' + most); assert(!high, type + ': a road more than 40 m above a town'); { const bad = P.places.filter(p => P.roads.some(r => r.kind !== 'motorway' && r.kind !== 'ramp' && r.points.some(q => q[3] === 2 && Math.hypot(q[0] - p.x, q[1] - p.y) * C < 50))).length; assert(!bad, type + ': a tunnel opens in the middle of a town'); } console.log('ok details', type, 'points', points, 'in one square at most', most); }
+  return;
+}
+if (size === 'styles') {   // node test.js styles: the other looks never touch the land, and their giants always stand in the same free places
+  const S = require('./src/styles.js'), O = require('./src/oddities.js'), H = require('./src/houses.js'), R = require('./src/real.js'), ids = S.STYLES.map(s => s.id); assert.strictEqual(new Set(ids).size, ids.length); assert.strictEqual(S.number('real'), 0); assert.strictEqual(S.number('nothing'), 0); assert.strictEqual(S.now, 0, 'the real look unless asked for');
+  for (const s of S.STYLES) { assert(s.name && s.haze.length === 3 && s.props.length > 3 && s.landmark && typeof s.tree === 'function' && typeof s.house === 'function', s.id + ': complete'); for (const k of ['land', 'water', 'rock', 'built', 'glass', 'grass', 'sky', 'finish']) assert(/return/.test(s[k]), s.id + ': ' + k); }
+  for (const [type, seed] of [['mountains', 8], ['coast', 7], ['atoll', 32], ['canyon', 5]]) {
+    const o = { type, seed, size: 'S', people: true, dams: true }, t = T.generateTerrain(o), u = T.generateTerrain(o), before = Float32Array.from(t.heights), houses = JSON.stringify(t.people.buildings.map(b => [b.x, b.y, b.width, b.depth, b.height])), odd = O.place(t), eye = O.eye(t), say = [];
+    S.STYLES.forEach((s, i) => { const a = S.places(t, i + 1, eye, odd), b = S.places(u, i + 1, O.eye(u), O.place(u)), flat = l => l.map(q => [q.name, q.x, q.y, q.a, q.k]), C = t.cellSize; assert.deepStrictEqual(flat(a), flat(b), type + ' ' + s.id + ': same seed, same places'); assert(a.length > 3, type + ' ' + s.id + ': there are some');
+      for (const q of a) { const h = eye(q.x, q.y); assert(h !== 'no', q.name + ' on free ground'); for (const e of odd) assert(Math.hypot(e.x - q.x, e.y - q.y) * C > 10, q.name + ' away from the hidden things'); if (q.clear) for (const e of t.people.buildings) assert(Math.hypot(e.x - q.x, e.y - q.y) * C > Math.min(e.width, e.depth) / 2, q.name + ' not in a house'); const m = S.giant(q, t, 5).mesh(); assert(m.indices.length && m.positions.every(Number.isFinite) && m.normals.every(Number.isFinite) && m.indices.every(v => v < m.positions.length / 4), q.name + ': sane 3D'); }
+      const all = t.people.buildings.map((_, k) => k), m = S.homes(t, i + 1, all), n = S.homes(u, i + 1, all); assert(m.positions.every(Number.isFinite) && m.normals.every(Number.isFinite) && m.indices.every(v => v < m.positions.length / 4), type + ' ' + s.id + ': sane roofs'); assert.deepStrictEqual(m.positions, n.positions, type + ' ' + s.id + ': same seed, same roofs'); say.push(s.id + ' ' + a.length + ' giants'); });
+    assert.deepStrictEqual(Float32Array.from(t.heights), before, type + ': the land is not touched'); assert.strictEqual(JSON.stringify(t.people.buildings.map(b => [b.x, b.y, b.width, b.depth, b.height])), houses, type + ': nor the houses'); console.log('ok styles', type.padEnd(10), say.join(', '));
+  }
   return;
 }
 if (size === 'oddities') {   // node test.js oddities: a hundred different things, always hidden in the same places

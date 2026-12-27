@@ -455,6 +455,8 @@ with $A$ the area in hectares, $w$ the width of the rim and $e$ its height in me
 
 $$d(x) = D\left(1-e^{-0.17 x/D}\right), \qquad D = .045\sqrt{A_{m^2}}\ \text{, between 3 and 18 m}$$
 
+**Lakes and road works.** Cuts for roads can lower the ground beside a lake. If the shore of a pond ends more than 1.5 m under its water, or a road passes there below the water, the pond is drained. On a bigger lake the shore is raised again to 0.4 m above the water, never above the untouched ground, where no road passes.
+
 Lakes of this kind are mostly small in nature too: of the glacial lakes formed in Switzerland since 1850, more than 90% are under one hectare (Eawag, 2021). Ours are 0.5 to 21 hectares, because one cell of the map is already 0.06.
 
 The stream leaves over a sill just under the level of the lake. Only once it is clear of the shore does it run down the front of the moraine, 16 m in 100, so the lake never drains into its own outlet. The ground around the water is never left lower than the water.
@@ -643,6 +645,26 @@ Flow between two cells follows Bates, Horritt and Fewtrell (2010), with Manning 
 $$q' = \frac{q + g h \Delta t S}{1 + g \Delta t n^2 |q| / h^{7/3}}$$
 
 where q is the flow per metre of width, h the depth of the flow, S the slope of the water surface and n the roughness. A cell never gives more water than it holds.
+
+## World styles in the viewer
+
+A style draws the finished picture twice: first the scene, on a picture of its own that also keeps the distance $z$ of every point, then one pass over it.
+
+**Outlines.** On a flat surface, however tilted, $1/z$ changes linearly across the screen. So for two opposite neighbours $a$ and $b$ of a point $m$
+
+$$e = \frac{\left|\frac1{z_a} + \frac1{z_b} - \frac2{z_m}\right|}{\max\left(\frac1{z_m}, \frac1{z_a}, \frac1{z_b}\right)}$$
+
+is zero inside a plane and large where one object ends and another begins. Four directions are tried and the largest wins; ink starts at $e = 0.035$ and is full at $0.11$.
+
+**Steps of light.** With brightness $Y$ and $n = 5.5$ steps, the colour is multiplied by $Y'/Y$, where $Y' = (\lfloor nY \rfloor + s(nY - \lfloor nY \rfloor) + 0.45)/n$ and $s$ is a short smooth ramp, so the edges of a step do not flicker.
+
+**Hatching.** Lines are fixed to the ground, not to the screen. Their spacing is a power of two in metres, near nine pixels at that distance; the two nearest powers are blended, so the lines neither swim nor jump when the camera moves.
+
+**Paint.** Around each point four squares of 3 × 3 pixels are compared, and the mean of the one with the least variance is used: colours become flat and the edges stay sharp.
+
+**Wet ground.** Where the normal of the ground has $n_y > 0.955$, the view ray $v$ is reflected, $r = v - 2(v \cdot n)n$, and followed in at most 18 steps, each 1.38 times longer than the one before. At every step the point is put back on the screen; if the picture has something slightly nearer there, that colour is the reflection. It is added with strength $0.10 + 0.75\,(1 - \cos\theta)^3$, times how wet the spot is, and fades out between 500 and 1100 m.
+
+**Where the big things stand.** The map is divided into squares of 340 m. In each one a number made from the seed chooses the thing, and up to 14 points are tried until one is dry, not too steep and away from roads, houses and hidden things. The landmark is the best of 420 points around the largest town: high, almost flat and close.
 
 ## Trees in the viewer
 

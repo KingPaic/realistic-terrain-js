@@ -161,5 +161,5 @@
       if (S.bay && r() < S.bay && q.doors) { const y = floors[0], l = Math.min(w - .8, bays > 2 ? w * .6 : w - .8), e = (q.e0 + q.e1) / 2, H = (floors.length > 1 && r() < .5 ? 2 : 1) * FLOOR; bx(e, q.k0 - .42, l, .84, y - .05, y + H - .35, [58, 70, 82]); for (let h = y - .05; h < y + H - .3; h += FLOOR) { bx(e, q.k0 - .43, l + .06, .9, h, h + .75, WHITE); bx(e, q.k0 - .43, l + .06, .9, h + 2.35, h + 2.75, WHITE); bx(e, q.k0 - .43, l + .04, .88, h + 1.65, h + 1.71, WHITE); } const m = Math.round(l / .62); for (let i = 0; i <= m; i++) bx(e - l / 2 + l * i / m, q.k0 - .84, .07, .07, y, y + H - .4, WHITE, true); bx(e, q.k0 - .43, l + .3, 1.05, y + H - .4, y + H - .28, L.cover.slice(0, 3)); return; }
       if (S.balcony) for (let i = 0; i < bays; i++) for (const y of floors) if (r() < S.balcony * .6) rail(q.e0 + (i + .5) / bays * w, q.k0, 1.9, y, IRON, 'iron'); }
   }
-  const api = { dress, build, trim, styleOf, STYLES, FLOOR }; if (node) module.exports = api; root.TerrainHouses = api;
+  const api = { frame, dress, build, trim, styleOf, STYLES, FLOOR }; if (node) module.exports = api; root.TerrainHouses = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
