@@ -13,6 +13,19 @@ All of it was downloaded from [Terrain Tiles](https://registry.opendata.aws/terr
 | California, Utah, Arizona | 3DEP (formerly NED), courtesy of the U.S. Geological Survey |
 | Small gaps | GMTED2010, courtesy of the U.S. Geological Survey; ETOPO1, U.S. National Oceanic and Atmospheric Administration |
 
+## Real places in src/real.js, src/tiles.js and src/chooser.js
+
+Nothing of this data is in the package. It is downloaded only when somebody asks for a real place, and goes into the map and into the files exported from it, with these credits written inside.
+
+| Data | Credit |
+|---|---|
+| Buildings | © OpenStreetMap contributors, [Overture Maps Foundation](https://overturemaps.org/), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/). Overture joins OpenStreetMap with footprints by Microsoft, Google, Esri Community Maps and others: see its [attribution page](https://docs.overturemaps.org/attribution/) |
+| Roads, paths, trees, water, land use, cliffs, names, and the pictures of the little map | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [Open Database Licence 1.0](https://opendatacommons.org/licenses/odbl/). Fetched from the Overpass API, Nominatim and the tile server of OpenStreetMap |
+| Heights | [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), with the [credits of each country](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) |
+| Temperature and rain, 2022 to 2024 | [Open-Meteo](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed: monthly averages |
+
+These are free services run for everybody: ask for places one at a time, not in bulk.
+
 ## Rocks and plants in src/places.js
 
 A small table of shares made by us for 17 real places; it contains no maps. The MIT licence does not cover it.

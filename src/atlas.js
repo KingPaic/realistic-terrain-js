@@ -136,7 +136,7 @@
       const m = now; if (thingsOf === m) return things; thingsOf = m; things = {};
       const { width: W, height: H, cellSize: C, heights: z } = m, done = m === t;
       const top = t.maxHeight, step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500].find(s => top / s <= 26) || 1000;
-      const thin = [], bold = []; for (let v = step, n = 1; v < top; v += step, n++) (n % 5 ? thin : bold).push(v);
+      const thin = [], bold = [], sea_ = t.datum || 0; for (let n = Math.floor(sea_ / step) + 1, v = n * step - sea_; v < top; v += step, n++) (n % 5 ? thin : bold).push(v);
       const land = Float32Array.from(z, v => Math.max(0, v));
       things.step = step; things.thin = thin.length ? levels(land, W, H, thin, new Path2D()) : new Path2D(); things.bold = bold.length ? levels(land, W, H, bold, new Path2D()) : new Path2D();
       things.shore = levels(z, W, H, [0], new Path2D());
@@ -158,7 +158,7 @@
       const P = done && t.people; if (!P) return things;
       things.roads = []; for (const r of P.roads) { let at = null, part = -1; r.points.forEach((p, i) => { const q = p[3] || 0; if (i && (q !== part || !at)) { at = { path: new Path2D(), kind: r.kind, part: q }; const b = r.points[i - 1]; at.path.moveTo(b[0] + 0.5, b[1] + 0.5); things.roads.push(at); part = q; } if (at) at.path.lineTo(p[0] + 0.5, p[1] + 0.5); }); }
       const order = ['lane', 'local', 'ramp', 'main', 'motorway']; things.roads.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
-      things.streets = new Path2D(); things.paths = new Path2D(); for (const s of P.streets || []) { const o = s.path ? things.paths : things.streets; s.points.forEach((p, i) => (i ? o.lineTo(p[0] + 0.5, p[1] + 0.5) : o.moveTo(p[0] + 0.5, p[1] + 0.5))); }
+      things.streets = new Path2D(); things.paths = new Path2D(); for (const s of [...(P.streets || []), ...(P.feet || [])]) { const o = s.path ? things.paths : things.streets; s.points.forEach((p, i) => (i ? o.lineTo(p[0] + 0.5, p[1] + 0.5) : o.moveTo(p[0] + 0.5, p[1] + 0.5))); }
       things.homes = new Path2D(); for (const b of P.buildings || []) { const c = Math.cos(b.angle), s = Math.sin(b.angle), w = b.width / 2 / C, d = b.depth / 2 / C, X = b.x + 0.5, Y = b.y + 0.5; [[-w, -d], [w, -d], [w, d], [-w, d]].forEach(([a, e], i) => { const x = X + a * c - e * s, y = Y + a * s + e * c; i ? things.homes.lineTo(x, y) : things.homes.moveTo(x, y); }); things.homes.closePath(); }
       if (P.transit) things.buses = P.transit.lines.map((l, i) => { const path = new Path2D(); l.points.forEach((p, j) => (j ? path.lineTo(p[0] + 0.5, p[1] + 0.5) : path.moveTo(p[0] + 0.5, p[1] + 0.5))); return { path, town: l.kind === 'town', hue: `hsl(${(i * 137.5) % 360} 62% 42%)` }; });
       return things;
@@ -206,7 +206,7 @@
         const big = P.places[0] ? P.places[0].people : 1;
         P.places.forEach((p, i) => { const [x, y] = at(p.x, p.y); if (x < 0 || y < 0 || x > w || y > h) return; const share_ = Math.sqrt(p.people / big), r = plain ? 2.6 : 3 + 4 * share_, size = Math.round(11 + 6 * share_), said = eco && t.economy.regions[i] ? t.economy.regions[i].name : ''; font(size); const wide = c.measureText(p.name).width; let sub = 0; if (said) { font(11, 500); sub = c.measureText(said).width; } const W_ = Math.max(wide, sub), right = x + r + 5 + W_ > w, X = right ? x - r - 5 - W_ : x + r + 5, b = [X, y - size * 0.8, X + W_, y + size * 0.5 + (said ? 12 : 0)]; dot(x, y, r, eco && pick === i ? '#f6d95c' : '#fff'); if (!free(b)) return; boxes.push(b); font(size); text(p.name, X, y + size * 0.35); if (said) { font(11, 500); text(said, X, y + size * 0.35 + 13, '#57503f'); } });
       }
-      if (relief && O.peaks && on.names) { font(11); for (const [x0, y0, v] of O.peaks) { const [x, y] = at(x0, y0), s = String(Math.round(v)), b = [x - 5, y - 10, x + 8 + c.measureText(s).width, y + 6]; if (x < 0 || y < 0 || x > w || y > h || !free(b)) continue; boxes.push(b); c.beginPath(); c.moveTo(x, y - 5); c.lineTo(x + 4.5, y + 3); c.lineTo(x - 4.5, y + 3); c.closePath(); c.fillStyle = '#6b3f22'; c.fill(); text(s, x + 7, y + 4, '#6b3f22'); } }
+      if (relief && O.peaks && on.names) { font(11); for (const [x0, y0, v] of O.peaks) { const [x, y] = at(x0, y0), s = String(Math.round(v + (t.datum || 0))), b = [x - 5, y - 10, x + 8 + c.measureText(s).width, y + 6]; if (x < 0 || y < 0 || x > w || y > h || !free(b)) continue; boxes.push(b); c.beginPath(); c.moveTo(x, y - 5); c.lineTo(x + 4.5, y + 3); c.lineTo(x - 4.5, y + 3); c.closePath(); c.fillStyle = '#6b3f22'; c.fill(); text(s, x + 7, y + 4, '#6b3f22'); } }
       // the ruler
       const metres = C / k, want = 130 * metres, p10 = Math.pow(10, Math.floor(Math.log10(want))), long = [5, 2, 1].map(v => v * p10).find(v => v <= want), px = long / metres, X = w - px - 22, Y = h - 20;
       c.fillStyle = '#fffdf4d8'; c.beginPath(); c.roundRect(X - 12, Y - 24, px + 24, 34, 8); c.fill(); c.strokeStyle = INK; c.lineWidth = 1.6; c.beginPath(); c.moveTo(X, Y - 5); c.lineTo(X, Y); c.lineTo(X + px, Y); c.lineTo(X + px, Y - 5); c.stroke(); font(12); c.fillStyle = INK; c.textAlign = 'center'; c.fillText(long >= 1000 ? long / 1000 + ' km' : long + ' m', X + px / 2, Y - 8); c.textAlign = 'left';
@@ -253,12 +253,12 @@
 
     /** the numbers of one cell, the same the 3D view and the files have */
     function read(x, y) {
-      const i = y * t.width + x, z = now.heights[i], C = t.cellSize, out = [], c = t.climate; if (now !== t) return [z > 0 ? `${number(z)} m` : 'Sea'];
+      const i = y * t.width + x, z = now.heights[i], C = t.cellSize, out = [], c = t.climate; if (now !== t) return [z > 0 ? `${number(z + (t.datum || 0))} m` : 'Sea'];
       if (id === 'economy') { const E = t.economy, r = E.owner[(y / E.step | 0) * E.wide + (x / E.step | 0)], q = E.regions[r], p = t.people.places[r], names = l => (l.length ? l.map(g => E.labels[g].toLowerCase()).join(', ') : 'nothing'); if (r !== pick) { pick = r; ground(); draw(); } const d = E.deposits.find(d => hyp(d.x - x, d.y - y) * k < 9); if (d) out.push(GIFT[d.kind][2][0].toUpperCase() + GIFT[d.kind][2].slice(1)); out.push(`${p.name}, ${p.people.toLocaleString('en')} people: ${q.name}`, `Why: ${q.why}`, `Sells: ${names(q.sells)}`, `Buys: ${names(q.buys)}`); return out; }
       if (L) { const v = L.data[i]; out.push(z <= 0 && !L.classes ? 'Sea' : L.classes ? L.classes[v] : `${L.name}: ${number(v)} ${L.unit}`); }
-      if (t.lakeLevel && t.lakeLevel[i] >= 0) out.push(`Lake, level ${number(t.lakeLevel[i])} m, ${number(Math.max(0, t.lakeLevel[i] - z))} m deep`); else if (!(L && L.id === 'height') && (z > 0 || !L)) out.push(z > 0 ? `Height ${number(z)} m` : 'Sea');
-      if (L && T.LAYERS[L.id].group === 'Climate' && z > 0) out.push(`Like ${(Math.round((c.low + c.scale * z) / 10) * 10).toLocaleString('en')} m in ${t.place}`);
-      if (id === 'rivers' && z > 0) { let b = null, m = 3; for (const r of T.riverLines(t)) for (let j = 0; j < r.points.length; j++) { const q = hyp(r.points[j][0] - x, r.points[j][1] - y); if (q < m && r.water && r.water[j]) { m = q; b = [r, j]; } } if (b) out.unshift(`River ${number(b[0].water[b[1]])} m wide, drains ${number(b[0].area[b[1]])} km²`); }
+      if (t.lakeLevel && t.lakeLevel[i] >= 0) out.push(`Lake, level ${number(t.lakeLevel[i] + (t.datum || 0))} m, ${number(Math.max(0, t.lakeLevel[i] - z))} m deep`); else if (!(L && L.id === 'height') && (z > 0 || !L)) out.push(z > 0 ? `Height ${number(z + (t.datum || 0))} m` : 'Sea');
+      if (L && T.LAYERS[L.id].group === 'Climate' && z > 0 && !t.real) out.push(`Like ${(Math.round((c.low + c.scale * z) / 10) * 10).toLocaleString('en')} m in ${t.place}`);
+      if (id === 'rivers' && z > 0) { let b = null, m = 3; for (const r of T.riverLines(t)) for (let j = 0; j < r.points.length; j++) { const q = hyp(r.points[j][0] - x, r.points[j][1] - y); if (q < m && r.water && r.water[j]) { m = q; b = [r, j]; } } if (b) out.unshift(`River ${number(b[0].water[b[1]])} m wide${t.real ? '' : `, drains ${number(b[0].area[b[1]])} km²`}`); }
       if (t.people) { let b = null, m = 1e9; for (const p of t.people.places) { const q = hyp(p.x - x, p.y - y) * C - p.radius; if (q < m) { m = q; b = p; } } if (b && m <= 0) out.push(`In ${b.name}, ${b.people.toLocaleString('en')} people`); }
       out.push(`${(x * C / 1000).toFixed(C < 60 ? 2 : 1)} km east, ${(y * C / 1000).toFixed(C < 60 ? 2 : 1)} km south`); return out;
     }

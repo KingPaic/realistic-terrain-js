@@ -582,6 +582,60 @@ Every end of a road that lies on another road is a node, and each road is cut th
 
 The 2D maps of the viewer draw these same numbers. On one map all 16 heatmaps were compared with the data cell by cell: the values under the mouse were equal in 398 points of 398, and the colours differed in less than 0.1% of the cells, apart from the cells under the wind arrow and 1.4% on the map of the flow, where a logarithmic scale is smoothed.
 
+## A real place
+
+`src/real.js`. No simulation here: the same data always give the same map, and the result has the same fields as a generated one.
+
+- *Where things are.* Longitude and latitude become metres on a plane touching the Earth in the middle of the frame: $x = R\cos\varphi_0\,(\lambda-\lambda_0)$, $y = R\,(\varphi_0-\varphi)$. At the edge of 15 km the error is about 0.1%.
+- *Heights.* Read between the pixels in straight lines, one every 25 m. When there is no sea in the frame the lowest ground is moved near zero and the shift is kept in `datum`.
+- *Sea.* Coastlines have the land on their left. They are drawn as walls on the grid and the sea is poured in from their right side.
+- *Water.* A lake gets one level. The viewer draws the water of a river so that it only goes down towards the mouth; the heights in the files stay those of the measured ground, which may have small steps.
+- *Wide water.* A river, dock or harbour drawn with its banks keeps them: its outline is filled on the grid and gets one level, that of the sea when it touches the sea on low ground. Only a river drawn as a line becomes a ribbon, never wider than 1.7 times the water measured around it.
+- *Cliffs.* Beside a line drawn as a cliff the measured height changes slowly over about 200 m. The line is walked in steps of half a cell, and position, drop and strength are averaged along it with triangular weights, over 2.5 cells for the position and 4 for the rest. At each step, with $n$ the normal towards the high side, the drop is $D = h(p + 4.4\,n) - h(p - 4.4\,n)$ in cells, and $D'$ is the sum of the two drops farther out, from 4.4 to 8.8 cells. The strength $w$ grows smoothly from 0 at $D/D' = 1.05$ to 1 at 1.7; a written height of the cliff counts too. A cell at signed distance $d$ from the line, $|d| < 6$, looks at the ground $t = 4.4 + 0.27\,|d|$ cells away, $H$ on the high side and $L$ on the low side, and becomes
+
+$$h' = h + w\,\big(L + (H-L)\,S(d) - h\big)$$
+
+  where $S$ is a smooth step from 0 at $d=-0.75$ to 1 at $d=0.75$: foot and rim are 1.5 cells apart, the least a grid can hold without teeth. Beyond that band a cell only rises on the high side and only sinks on the low side. Half of the change is then blurred over 3 × 3 cells. Lines shorter than 5 cells are left out. Where the drop is above 12 m, paths and houses within 1.45 cells of the line move to 1.5 cells from it, on their own side, and a path that crosses the line is cut there.
+  No wall can stand where cars drive or houses crowd: $w$ is multiplied by a smooth step of the distance from the nearest road, from 0 at 1.5 cells to 1 at 4.5, and by one that falls to 0 when the houses in the 5 × 5 cells around go from 2 to 7. Beside the sea the first point of land is at most 14 m high, and the next ones 38 m more for each cell of distance.
+- *Roads on slopes.* A height wrong by 10 m sideways, on a side of 45°, is wrong by 10 m upwards. Along each road for cars the ground is read every half cell and averaged over 9 readings, about 100 m. Then the grade is limited to $g$, from 6% for a motorway to 16% for a street: with $h_i$ the averages and $s$ the step, the level is half the sum of $\min_j (h_j + g\,s\,|i-j|)$ and $\max_j (h_j - g\,s\,|i-j|)$. Cells within 1.05 cells of the road take that level, those up to 2.7 cells take a part of it, weighted by $(d^2+0.06)^{-2}$ where roads are close together. Five rounds let roads that meet agree. Only where the ground slopes more than 6%, in full from 16%. On the main roads of Positano the length steeper than 25% goes from 41% to 2.5%.
+- *Flat from side to side.* Across a road the level is the highest of the ground at its middle and at its two edges, and at least 0.45 m above the water of a lake or of the sea within one cell. Outside the edge a bank goes down at 45° until it meets the ground.
+- *Tracks of earth.* Their bridges are left out, unless somebody wrote that they are paved, and what lies inside water, on a grid of 5 m, is cut away.
+- *Paths too steep.* A path is cut where the ground is steeper than 45°, or where it would climb more than 45% over one cell (100% for stairs). Pieces shorter than 4 cells left between two cuts go too. In the three mountain places used for the tests no path is steeper than 45% any more.
+- *Pools.* Their water is level, at the highest ground around the edge, with a wall on the lower side. Where that wall would be more than 5 m high the pool is left out.
+- *Too steep to build.* A house is left out where the plane through its corners leans more than 33° ($|\nabla h| > 0.65$), or where one corner is more than 10 m above another. In Positano 442 of 1,641 go, in Cortina 18 of 2,654: the measured heights blur the terraces people cut there.
+- *Cars.* A car keeps at $\min(k,\ W/2-1.25)$ metres from the middle of a road of width $W$, with $k$ its usual place for that kind of road (2.1 to 2.6 m). One-way roads up to 7 m have a single lane in the middle. Parked cars stand only in car parks, where the whole bay lies inside the drawn outline and at least 3.2 m from the edge of any road.
+- *Houses on slopes.* Where the ground under a house differs by more than 4 m, its floor goes down into the hill, and a base still higher than 5 m on the lower side becomes up to 4 more floors. They do not count for the people.
+- *Houses and streets.* For a street of width $W$ that nobody wrote, take the distances from its middle to the outlines that lie on it, on their own side. If they are more than 5, the width becomes twice their first quarter less 0.3 m, never below 3 m. A house still on it is pushed away from the middle of the street by $W/2 + 0.6 - d$ metres, with $d$ the distance of its most intruding point, up to 5 times and 12 m in all. When that is not enough it stays where it was: it may be a passage under a building. In a frame of 15 km around Newport, Melbourne, with 59,336 houses, those that touch the edge of a street go from 2,063 to 125.
+- *Drawing a city.* Houses are kept by squares of 320 m, in three versions. Full within 640 m, simple within 1,900 m, plain boxes beyond; past 3,600 m only the largest boxes, a share $\max(0.25,\ 3600/D)$ of them at distance $D$. The near versions are made in pieces of 40 houses, for at most about 6 ms a frame.
+- *Roads.* Ways are cut where they share a point; at each crossing the straightest pair goes on as one road. Bridges and tunnels are those marked on the map, lifted or sunk to clear what they cross.
+- *Houses.* All those of Overture Maps in the frame, read from its vector tiles; when that archive does not answer, the 30,000 of OpenStreetMap nearest the middle. The smallest rectangle around the outline is compared with it. Above 87% of its area the house is drawn as that rectangle, otherwise with its true outline. Height or floors come from the map when written; if not, from the kind of building and its size.
+- *People.* Floor space of the homes divided by 52 m² each. It is an estimate, written as such; the population next to a name is the one in OpenStreetMap.
+- *Plants.* Woods and fields are those drawn on the map. Woods are guessed from the climate only where nobody drew any, fields never. Where rain is less than a fifth of what the air could drink, the ground is desert.
+
+## Strange things
+
+`src/oddities.js` hides 100 kinds of objects, a third each for lakes, woods and mountains. No list of places is saved: `place(map)` finds them again each time, at least one on every map.
+
+- *Rarity.* Each thing has a weight, and is drawn with probability $w_k / \sum w$ from a random number that comes from a hash, by looking it up in the table of running sums.
+
+| Rarity | Things | Weight, real places | Weight, invented maps | Share, real | Share, invented |
+|---|---|---|---|---|---|
+| common | 50 | 60 | 60 | 79.6% | 80.1% |
+| uncommon | 25 | 22 | 22 | 14.6% | 14.7% |
+| rare | 15 | 12 | 12 | 4.8% | 4.8% |
+| epic | 7 | 5 | 2 | 0.93% | 0.37% |
+| legendary | 3 | 1 | 0.25 | 0.08% | 0.02% |
+
+
+- *One manager for all maps.* The Earth is cut into squares of 0.0036° of latitude (400 m) and as wide in metres, with the step in longitude fixed within each degree of latitude. One hash of the square $(j, i)$ draws the thing, a second gives up to 60 points in latitude and longitude, a third turns it. Only squares wholly inside the map count.
+- *Real places* take the first free point: choosing the prettiest would change with the frame.
+- *Invented maps* get an origin between 85° south and 85° north from a hash of seed and type, and take the best hidden point: by a lake, then in a wood, a park or high up. Squares with only open fields are skipped, unless fewer than 10 things are left. On maps of 100 km the squares are 20 times wider, on those of 1000 km 182 times.
+- *Free* means out of rivers, lakes, reservoirs, ponds and sea, off roads, houses and the walls of dams, and not steeper than 42°. On invented maps bare rock and slopes above 20° are used only when nothing better is found.
+- *Woods.* Where people live, a point is in a wood if in its cell and the four beside it $w\,(1 - b) > 0.55$, with $w$ the share of wood left by the fields and $b$ the share of buildings. Elsewhere the natural wood counts. Within 60 m of a strange thing one tree in five is left out, and all of them within 4 m.
+- *How well it repeats.* Moving the frame by about 500 m on three real places, 136 of the 138 shared squares keep the object at the same point within 1 m, and all keep the same object. The other 2 move because the ground is measured on another grid.
+
+`node test.js oddities` checks that names and shapes are all different, the rarities come out as in the table, every type of map hides at least one, the places repeat, and nothing stands in water, on a road or in a house.
+
 ## Water in the viewer
 
 Flow between two cells follows Bates, Horritt and Fewtrell (2010), with Manning friction:

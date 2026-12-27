@@ -20,10 +20,25 @@ Above 15 km the simulation is not that accurate: one height every 111 m at 100 k
 | Drive | **Drive**, choose from and to, **Start**. `W` faster, `S` slower. **Driver's view** changes seat |
 | Walk | drag the orange figure onto the map. `W` `A` `S` `D` walk, Shift run, Space jump, mouse to look |
 | Leave the car or the walk | Esc, or **Leave** |
+| Read who lives where | **View**, **People and jobs under the names**. Off, the map shows only the names |
+| Look for the strange things | go close to anything odd near lakes, in woods, on mountains. **Info**, **Strange things** lists what you found: a click takes you back there |
+| See the relief better | **View**, **Height**. A real place opens at 1 ×, its true heights; an invented one at 1.5 × |
 | Make room for the map | ☰ hides the panel |
 | Share what you see | **Copy link**. The address always holds the map, the seed and your exact view, in the car and on foot too |
 
+The strange things you found are kept only in your browser. Near one a card shows its name, how rare it is and its story: the button switches between Italian and English. There are a hundred kinds. White light means common, green uncommon, blue rare, purple epic, gold legendary. On maps of 1000 km they are as large as the symbols of the towns.
+
 Driving and walking work on maps up to 100 km; on 1000 km maps roads and towns are symbols. The page follows the light or dark theme of your computer.
+
+## A real place
+
+1. In **Create** choose **Real place**.
+2. Write a town, a mountain or two numbers (latitude, longitude) and press **Search**, or drag the little map until the place is inside the red frame.
+3. Choose 5, 10 or 15 km and press **Copy this place**. It takes from 5 seconds to a couple of minutes, depending on how many houses there are and on how busy the servers are.
+
+You get the true heights, houses, roads, rivers and woods. Everything else works as on the other maps, and **Copy link** opens the same place again. If a server does not answer, wait a minute and press again. Every house is there, also in very big cities: far away they are plain boxes, and details come as you get closer.
+
+Keep the credit *© OpenStreetMap contributors, Overture Maps Foundation* on pictures and files you share: exports already carry it.
 
 ## How the land was made
 

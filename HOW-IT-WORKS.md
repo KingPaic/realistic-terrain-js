@@ -157,7 +157,45 @@ Ask for the rain, and the computer stops as soon as it knows the rain: no roads,
 
 ---
 
-## 5. Keeping it honest
+## 5. Copying a real place
+
+Instead of inventing, the simulator can also copy. You put a frame on a map of the world, and it asks four open archives what is there.
+
+- **The ground** comes from heights measured from space.
+- **What is on it** comes from OpenStreetMap, a map of the world drawn by volunteers: each road, each path, each park, each river.
+- **The houses** come from Overture Maps, which adds to those drawn by hand the ones a computer recognised in photographs from above.
+- **The weather** of the last years says which plants would grow there.
+
+Then the pieces are fitted together. The river bed is made to go down all the way, the road is laid on the ground, a bridge is lifted over what it crosses, and a house gets walls and a roof. A satellite sees a vertical rock wall as a steep slope, so where the map says *here is a cliff* the wall is put back. It follows the drawn edge as one smooth surface, not square by square, or its rim would be a row of spikes. A path that seemed to climb the wall goes back to the top or to the bottom.
+
+Roads need the same care. On a steep side, an error of a few metres in the measures would make a road jump up and down, or lean like a roof. So the simulator works like road builders do: it cuts into the hill above, fills below, and lays a road that is flat from side to side. Near a lake the road gets a low bank. A mountain path that would run straight up a rock face is left out. A country track gets no bridge: at the river it simply stops, and goes on from the other side. Nobody builds on a wall of rock, so a house that would hang there is left out. Cars drive on their own side, and stand still only in car parks. A house on a slope steps down with it, with more floors on the lower side.
+
+The drawings of streets and of houses come from different hands, so sometimes a house lands in the middle of the road. Then the simulator does what a careful mapmaker would: it asks if the road is really that wide, and if it is, it slides the house aside by a few metres.
+
+A big town has more than a hundred thousand houses, too many to draw in full. Far away each one is a plain box; windows, roofs, steps and lamps appear as you come closer.
+
+ When nobody wrote how tall a house is, its size and its kind give a good guess.
+
+---
+
+## 6. Hiding a hundred strange things
+
+There are a hundred odd objects: a bath with a periscope, a door without a house, a mammoth on roller skates. Every map hides some of them, and never less than one. Nobody chose the places by hand, and nobody has to remember them.
+
+- **In a real place** the Earth itself is the dice. It is cut into squares of 400 metres, and the numbers of each square say what is hidden there and where. Copy the valley next door, and the squares you share hide the same things.
+- **An invented map** gets a place on the Earth too. Its seed and its type choose the point, and from there on the squares do the same work. Here each thing tries many spots of its square and keeps the best hidden one: by a lake, in a wood, in a park or high up. Same seed, same point, same things.
+
+Not all are as easy to meet. Half of them are common; three are legendary, and in a real place one square in a thousand has one. On invented maps they are rarer still, because anybody can make a hundred maps in an afternoon.
+
+Nothing is put in a river, a lake, the sea or behind a dam, nor on a road or in a house. Parks are fine. In a wood one tree in five is missing around it, so it can be seen between the trunks.
+
+![A thing hidden in a wood, seen between the trees](examples/strange_wood.jpg)
+
+Go near one and a card tells its name and its story. The throne on the mountain is *Tronozzo Nessunesco*: "King Nobody rules from here. Nobody complains." The stories are fixed, one for each thing, in Italian and in English.
+
+---
+
+## 7. Keeping it honest
 
 The maps are not just judged by eye. Generated worlds and real places, including Italian towns and mountain motorways, are measured side by side: slopes, river curves, dead ends, share of bridges, density of buildings.
 

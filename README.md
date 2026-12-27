@@ -4,6 +4,8 @@
 
 The same number always gives the same land. Plain JavaScript with no dependencies: it runs in a browser or in Node, and needs no game engine.
 
+It can also **copy a real place**, up to 15 km wide, with its true heights, houses, roads, rivers and woods. [See how](#a-real-place)
+
 **[Try it in the browser](https://kingpaic.github.io/realistic-terrain-js/)** · **[How to use the viewer](VIEWER.md)** · **[How it works, without the maths](HOW-IT-WORKS.md)** · **[The maths](MATH.md)** · **[Compare with real places](https://kingpaic.github.io/realistic-terrain-js/comparison.html)**
 
 > 🏔️ **Land** → 🧊 **Refining** → 🛣️ **Roads** → 🏘️ **Towns** → 🧺 **Work** → 🚗 **Visit it**
@@ -230,6 +232,18 @@ Drive from town to town, or drop a walker anywhere on the map.
 
 ![Walking in a town](examples/new_walker.jpg)
 
+### 🦆 A hundred strange things
+
+Somewhere by the lakes, in the woods and up in the mountains there are a hundred things that should not be there. Go close to one and a column of light marks it, with sparks around. Some are common, some uncommon, rare, epic or legendary: each rarity has its own colour and its own play of lights. Every one has a silly Italian name and a short story, also in English. *Paperotta Galleggiona* is "Queen of the ponds: whoever quacks first gets three wishes, all of them about bread". **Info** keeps the list of those you found.
+
+![A giant's umbrella by a lake, under a column of white light](examples/strange_things.jpg)
+
+![An epic one on a mountain meadow, with purple light and a fountain of sparks](examples/strange_epic.jpg)
+
+![One hidden in a wood, seen between the trees](examples/strange_wood.jpg)
+
+Every map hides at least one, and the same map always hides the same ones in the same places. In a real place the coordinates decide, so two people who copy the same valley find the same things.
+
 ## 🗺️ 7. You take the data
 
 Every map can be read from above, with the values under the mouse:
@@ -310,6 +324,43 @@ node bin/terrain.js --type mountains --seed 12 --want rivers,rain --format geojs
 
 `--want heatmaps`, `graphs` or `map` takes a whole group. `--area x0,y0,x1,y1` keeps one piece, in metres from the top left corner; `--every 4` keeps one cell in four; `--wild` leaves people out. `--list` prints everything with its units. Pieces asked for at different times belong to the same map and fit together.
 
+### A real place
+
+![Positano copied from the real one: houses, roads, beach and mountain](examples/real_place.jpg)
+
+*Positano, Italy. Map data © OpenStreetMap contributors, Overture Maps Foundation, ODbL.*
+
+![Pietra di Bismantova: a table of rock with vertical walls, paths along its rim and a town behind](examples/real_cliff.jpg)
+
+*Pietra di Bismantova, Castelnovo ne' Monti, Italy. Same sources.*
+
+In the viewer choose **Real place**, search a town or drag the little map under the frame, and press **Copy this place**. From the command line:
+
+```
+node bin/terrain.js --place 46.54,12.137 --size S --name Cortina --out out/cortina
+```
+
+| | Comes from |
+|---|---|
+| Heights, one every 25 m | [Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/), measured from space and from planes |
+| Every building, with its height, roof and colour when known | [Overture Maps](https://overturemaps.org/), which joins OpenStreetMap with houses recognised in photographs from above |
+| Roads, footpaths, stairs, squares, parks, single trees, hedges, bridges, tunnels, rivers, lakes, cliffs, woods, fields, names | [OpenStreetMap](https://www.openstreetmap.org/copyright) |
+| Temperature and rain | [Open-Meteo](https://open-meteo.com/) |
+
+The result is a map like the others: drive, walk, heatmaps, graphs and every export work on it. `S`, `M` and `L` (5, 10 and 15 km) only. It needs the network and no account; the services receive the position you choose. GeoJSON graphs come out in true latitude and longitude.
+
+- **Copied:** outline of every house with its courtyards, its height when known, roads and pavements, footpaths and stairs, squares and parks, the banks of wide rivers and docks, what is a bridge or a tunnel. Rotterdam, 15 km: 164,000 houses and 62,000 trees in about a minute.
+- **Far away** a house is a plain box; windows, roofs, kerbs, lamps and steps come as you get closer.
+- **Cliffs:** heights from space turn a vertical wall into a slope. Where the map draws the edge of a cliff, the wall is made to stand up again, and paths and houses drawn beside it go to its rim or to its foot, never on its face.
+- **Roads as people build them:** the ground is cut and filled along each road, so it climbs gently and is flat from side to side. Beside a lake it runs on a low bank. Tracks of earth have no bridges: they stop at the water. Paths that would climb a rock face are left out, and so are houses on ground too steep to build on.
+- **Streets kept free:** two archives never match perfectly, and an outline can end up on the asphalt. The house is moved beside the street, or the street gets as narrow as its houses say.
+- **Guessed:** rows of trees along streets called avenue where nobody drew the trees, floors, roofs and walls that nobody wrote, how many people live there, rocks, plants, the depth of the water.
+- **Left out:** railways, power lines, fine shapes of famous buildings.
+- Heights from space sometimes include roofs and tree tops, so very built-up flat ground can come out a few metres too high.
+
+> [!IMPORTANT]
+> The map data is © OpenStreetMap contributors and Overture Maps Foundation, under the [Open Database Licence](https://opendatacommons.org/licenses/odbl/), not under the MIT licence of this code. If you publish a map or a file made from a real place, keep the credits that come with it. If you publish the data itself, even changed, it must stay under the same licence.
+
 ### The map as a JavaScript file
 
 `--want code`, or **Export → JavaScript file** in the viewer, writes one file that needs nothing else:
@@ -354,6 +405,15 @@ layers.rivers.edges;            // stretches with length, slope, width and flow
 T.encode(layers.rivers, 'geojson').data;
 ```
 
+A real place:
+
+```js
+const map = await T.place({ lat: 46.54, lon: 12.137, size: 'S', name: 'Cortina' });   // same shape as generateTerrain
+map.datum;              // metres to add to map.heights to get the height above the sea
+map.real.credits;       // to show wherever you use it
+T.request({ terrain: map, want: ['rivers', 'buildings'] }).layers;
+```
+
 ## Limits
 
 - Tuned on real data for maps 5 to 15 km wide with peaks up to 650 m. The 100 km and 1000 km sizes were compared with 17 real places on a few seeds per type: coasts, islands and mountains mostly fall within or near the range of the real places. Known gaps: canyons have too much flat ground and too much relief between plateau and floor, fjord slopes are too gentle, and the 1000 km Amazon plain is lower than the real one.
@@ -387,4 +447,4 @@ Similar projects worth a look: [StreamPowerErosion](https://github.com/H-Schott/
 
 ## Licence
 
-The code is MIT. The real elevation data in `comparison.html` has its own owners and terms: see [DATA-SOURCES.md](DATA-SOURCES.md).
+The code is MIT. Maps copied from a real place contain data © OpenStreetMap contributors and Overture Maps Foundation, ODbL: see [A real place](#a-real-place). The real elevation data in `comparison.html` has its own owners and terms: see [DATA-SOURCES.md](DATA-SOURCES.md).
