@@ -96,6 +96,8 @@ if (size === 'details') {   // node test.js details: what is seen only from near
   return;
 }
 if (size === 'styles') {   // node test.js styles: the other looks never touch the land, and their giants always stand in the same free places
+  // a page may open in a hidden tab, with no size: every style still finds its picture to draw on, then and after
+  { let made = 0; const gl = new Proxy({}, { get: (_, k) => k === 'createFramebuffer' ? () => ({ id: ++made }) : /^[A-Z]/.test(k) ? 1 : () => 1 }), Y = require('./src/styles.js'), S = (Y.create ? Y : globalThis.TerrainStyles).create(gl); for (const [w, h] of [[0, 0], [0, 0], [800, 600], [800, 600], [0, 0]]) S.begin(w, h); assert.strictEqual(made, 6, 'a new picture only when the size changes'); S.free(); S.begin(0, 0); assert.strictEqual(made, 8); }
   const S = require('./src/styles.js'), O = require('./src/oddities.js'), H = require('./src/houses.js'), R = require('./src/real.js'), ids = S.STYLES.map(s => s.id); assert.strictEqual(new Set(ids).size, ids.length); assert.strictEqual(S.number('real'), 0); assert.strictEqual(S.number('nothing'), 0); assert.strictEqual(S.now, 0, 'the real look unless asked for');
   for (const s of S.STYLES) { assert(s.name && s.haze.length === 3 && s.props.length > 3 && s.landmark && typeof s.tree === 'function' && typeof s.house === 'function', s.id + ': complete'); for (const k of ['land', 'water', 'rock', 'built', 'glass', 'grass', 'sky', 'finish']) assert(/return/.test(s[k]), s.id + ': ' + k); }
   for (const [type, seed] of [['mountains', 8], ['coast', 7], ['atoll', 32], ['canyon', 5]]) {

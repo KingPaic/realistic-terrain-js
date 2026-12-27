@@ -105,7 +105,7 @@ main{display:grid;grid-template-rows:minmax(0,1fr) auto;min-width:0;min-height:0
 const T = RealisticTerrain, $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
 const touch = matchMedia('(hover: none) and (pointer: coarse)').matches, phone = touch || innerWidth < 760; if (phone) document.documentElement.classList.add('phone');
 T.TYPES.forEach(k => $('type').add(new Option(k[0].toUpperCase() + k.slice(1), k))); for (const k of ['type', 'seed', 'size', 'word', 'amount']) if (q.has(k)) $(k).value = q.get(k); if (q.get('economy') === '0') $('eco').checked = false; if (!q.has('amount')) { const m = Math.max(+q.get('traffic') || 1, +q.get('density') || 1); if (q.get('people') === '0') $('amount').value = 0; else if (m > 1) $('amount').value = 3; else if (+q.get('density') < 1 && q.has('density')) $('amount').value = 1; }
-const far_0 = () => Math.min(2.4, Math.max(1.28, 1.75 * innerHeight / innerWidth));   // the whole map in view, on a phone held upright too
+const far_0 = () => Math.min(2.4, Math.max(1.28, innerWidth ? 1.75 * innerHeight / innerWidth : 0));   // the whole map in view, on a phone held upright too
 let t = null, now = null, timer = 0, yaw = 0.5, pitch = 0.52, dist = far_0(), tx = 0, tz = 0;   // the camera circles the point (tx, tz) on the ground
 const home = () => { yaw = 0.5; pitch = 0.52; dist = far_0(); tx = tz = 0; };
 const cv = $('gl'), gl = cv.getContext('webgl2', { antialias: true, preserveDrawingBuffer: true, stencil: true });
