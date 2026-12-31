@@ -195,6 +195,12 @@ Go near one and a card tells its name and its story. The throne on the mountain 
 
 ---
 
+### 📱 Fitting into a phone
+
+Drawing a map is like painting a wall in a fixed time: a slower painter must use fewer strokes. First the page reads the name of the graphics card and guesses how fast the painter is. Then it keeps an eye on the clock. If pictures arrive late, it paints them a little softer, plants fewer trees and leaves out the smallest details of distant houses. If they arrive early for a while, it puts things back, one step at a time. A step that proved too much twice is not tried again.
+
+Phones have a second limit, memory: ask for too much and the browser shuts the page. So a phone starts with smaller tree pictures and reads the history of the land only when you ask for it. If the page is shut anyway, the next opening asks for less.
+
 ### 🎨 The same land in another world
 
 A style never touches the map. It works on three layers, like a film set:

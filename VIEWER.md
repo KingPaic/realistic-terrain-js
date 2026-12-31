@@ -79,6 +79,14 @@ It works on invented maps and on real places, in the car and on foot. The big th
 
 The land fills the screen: ☰ opens the panel, **Growth** the history. One finger turns, two fingers move, a pinch zooms. On foot, one finger looks around, and you walk while you hold a second finger down.
 
+## Weak computers and phones
+
+The page looks at the graphics card and picks one of four levels: lowest, low, medium, high. Phones and tablets start low, because their browser closes a page that takes too much memory. Then it watches the speed: if the frames get slow, the picture becomes softer and trees, grass and details of houses fewer; when it runs well again, they come back. A fast phone also gets a sharper picture than it started with.
+
+You can choose by hand in **View → Detail**. Sharpness and the number of trees change at once, smooth edges and the pictures of the trees when you open the page again. `?detail=0` to `?detail=3` in the address does the same for one visit.
+
+If the browser closes the page, or takes the graphics card away, the page opens again at the same view with a lighter level. If even the lightest is too much, you get the map from above, and a click on **3D** tries again. The land is the same at every level: only the drawing changes.
+
 ## What you are looking at
 
 High clouds drift in the sky. Around high mountains a layer of low clouds hangs below the tops; how many there are depends on the seed. In the car and on foot distant land fades into haze. Sky, clouds and haze are only for the eye and do not come from the simulation. Untick **Clouds** in **View** to remove them.

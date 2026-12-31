@@ -646,6 +646,20 @@ $$q' = \frac{q + g h \Delta t S}{1 + g \Delta t n^2 |q| / h^{7/3}}$$
 
 where q is the flow per metre of width, h the depth of the flow, S the slope of the water surface and n the roughness. A cell never gives more water than it holds.
 
+## How much to draw
+
+Code: [src/power.js](src/power.js), run `node test.js power`.
+
+The level (0 to 3) sets what is made once: size of the tree pictures, smooth edges, how many pieces of fine ground, houses and woods stay in memory. On the opening map, in a phone-sized window, the memory asked of the card went from 162 MB at most to about 91 MB.
+
+A governor then follows the time between frames. It takes the median of 14 frames, less half of the pause asked for between them, so one slow frame changes nothing:
+
+- above 36 ms it goes down one step, two above 60 ms, three above 110 ms;
+- below 25 ms for 150 frames in a row it goes up one step;
+- if going up made it slow again within 200 frames, that step gets a mark, and with two marks it is not tried again. Without this it would swing for ever.
+
+Each step multiplies the sharpness by *s* and the richness of trees and details by *r*, from (1, 1) down to (0.5, 0.4). The points to colour follow *s*², and colouring the ground is most of the work: in one mountain view it took 48 of 55 ms, against 1 ms on the processor. So below the high level the ground also has one layer less of fine relief, shorter mirrors in the water, and no river banks worked out where no river is near. On the same computer and window size that view went from about 55 to 21 ms at the low level.
+
 ## World styles in the viewer
 
 A style draws the finished picture twice: first the scene, on a picture of its own that also keeps the distance $z$ of every point, then one pass over it.
@@ -670,4 +684,4 @@ is zero inside a plane and large where one object ends and another begins. Four 
 
 Code: [src/trees.js](src/trees.js). A map can show many thousands of trees, so each one is a single flat picture turned to the camera. Ten kinds are built leaf by leaf when the page opens and photographed from 32 sides: 8 around, at 8°, 33°, 58° and 83° above the ground. A tree on the map mixes the three photographs nearest to where the camera is.
 
-Mixed as they are, the pictures would fade into each other like ghosts. So every point of the flat picture is first moved onto the crown, thought of as an egg of the size measured on that kind, and looked up in each photograph where that photograph saw it. The leaves then turn with the tree. The sums are done on a tree one unit tall and wide, and stretched afterwards, so wide trees do not bend. The nearest trees, up to 36, are drawn leaf by leaf.
+Mixed as they are, the pictures would fade into each other like ghosts. So every point of the flat picture is first moved onto the crown, thought of as an egg of the size measured on that kind, and looked up in each photograph where that photograph saw it. The leaves then turn with the tree. The sums are done on a tree one unit tall and wide, and stretched afterwards, so wide trees do not bend. The nearest trees, up to 36 and fewer on weak devices, are drawn leaf by leaf.

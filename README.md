@@ -224,7 +224,7 @@ No clay nearby? Then cement is burnt from any rock: it works, but takes more peo
 
 ## 🚗 6. You go and see it
 
-Drive from town to town, or drop a walker anywhere on the map.
+Drive from town to town, or drop a walker anywhere on the map. The page works out how strong your computer or phone is and draws as much as it can handle: [how it adapts](VIEWER.md#weak-computers-and-phones).
 
 ![Coloured wooden houses on a fjord, with a stream reaching the sea](examples/new_houses.jpg)
 
