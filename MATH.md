@@ -660,6 +660,8 @@ A governor then follows the time between frames. It takes the median of 14 frame
 
 Each step multiplies the sharpness by *s* and the richness of trees and details by *r*, from (1, 1) down to (0.5, 0.4). The points to colour follow *s*², and colouring the ground is most of the work: in one mountain view it took 48 of 55 ms, against 1 ms on the processor. So below the high level the ground also has one layer less of fine relief, shorter mirrors in the water, and no river banks worked out where no river is near. On the same computer and window size that view went from about 55 to 21 ms at the low level.
 
+Two more things matter near the ground. Roads and houses are one mesh, sorted by squares of 640 m, and only the squares in view are drawn. And no surface of it asks for a "flat" value, the same on a whole triangle: Apple graphics chips take that value from the other end of the triangle than the web does, so the browser has to write the list of points again, which here could mean 10 MB for every frame.
+
 ## World styles in the viewer
 
 A style draws the finished picture twice: first the scene, on a picture of its own that also keeps the distance $z$ of every point, then one pass over it.

@@ -85,7 +85,7 @@ The page looks at the graphics card and picks one of four levels: lowest, low, m
 
 You can choose by hand in **View → Detail**. Sharpness and the number of trees change at once, smooth edges and the pictures of the trees when you open the page again. `?detail=0` to `?detail=3` in the address does the same for one visit.
 
-If the browser closes the page, or takes the graphics card away, the page opens again at the same view with a lighter level. If even the lightest is too much, you get the map from above, and a click on **3D** tries again. The land is the same at every level: only the drawing changes.
+If the browser closes the page, or takes the graphics card away, the page opens again at the same view with a lighter level. If even the lightest is too much, you get the map from above, and a click on **3D** tries again. **View → Detail** then says what happened: that line helps if you report the problem. The land is the same at every level: only the drawing changes.
 
 ## What you are looking at
 
