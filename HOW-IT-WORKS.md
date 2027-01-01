@@ -98,6 +98,9 @@ So a quiet lane winds around a hill to stay cheap, while a busy motorway goes st
 ### 🔀 Junctions and streets
 
 - Ordinary roads bend to meet at right angles, with rounded corners.
+- Streets are like the branches of a tree: the deeper you go, the narrower they get. Nothing wide hangs from something narrow.
+- Where three ways meet and the main one turns sharply, a small roundabout says who goes first.
+- A house never stands in the middle of a way.
 - Motorways never get a simple crossroads. Where there is flat room they get a real interchange, with a bridge, roundabouts and ramps.
 - Town streets grow outwards 10 metres at a time. They follow the slope, the main road and the streets already there, and stop at houses or cliffs.
 - Where a street reaches a river it may cross it. The wider the river, the fewer the bridges.

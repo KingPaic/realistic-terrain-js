@@ -662,6 +662,16 @@ Each step multiplies the sharpness by *s* and the richness of trees and details 
 
 Two more things matter near the ground. Roads and houses are one mesh, sorted by squares of 640 m, and only the squares in view are drawn. And no surface of it asks for a "flat" value, the same on a whole triangle: Apple graphics chips take that value from the other end of the triangle than the web does, so the browser has to write the list of points again, which here could mean 10 MB for every frame.
 
+A phone is never asked for more because it is fast: speed says nothing about memory, and a browser closes the page for memory. At the two lowest levels every piece of fine ground has a quarter of the points, and houses get their details at half the distance or less.
+
+## Order among the streets
+
+A town is a tree of ways. Every street gets the width of the widest path that leads to it from a real road: `w(street) = min(own width, max over its neighbours of w)`, worked out from the roads outwards. So a way can only become narrower as it goes deeper, and a street that is reached by a track only is a track.
+
+Where three ways meet and the two widest do not go straight on (the angle between them is less than 130 degrees), a small roundabout of 9 m is laid. A house that stands in the middle of a way is not built; a way that only reaches a house stops at its wall.
+
+The price of a motorway viaduct of height `h` grows with `0.03 (h - f) + 0.003 (h - f)^2`, `f` the height where a bank of earth would do. A tunnel more than 20 m under a stream needs no room for its floods. Before, one stream high up could keep a motorway on piers for 3 km; now it goes under it and comes out on the ground.
+
 ## World styles in the viewer
 
 A style draws the finished picture twice: first the scene, on a picture of its own that also keeps the distance $z$ of every point, then one pass over it.
