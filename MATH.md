@@ -672,6 +672,16 @@ Where three ways meet and the two widest do not go straight on (the angle betwee
 
 The price of a motorway viaduct of height `h` grows with `0.03 (h - f) + 0.003 (h - f)^2`, `f` the height where a bank of earth would do. A tunnel more than 20 m under a stream needs no room for its floods. Before, one stream high up could keep a motorway on piers for 3 km; now it goes under it and comes out on the ground.
 
+## Maps of 100 km
+
+Here one point of the ground stands for 111 m, so the same rules need other limits:
+
+- The towns come first, by the rank-size law. Then the villages, one every `15 / (0.15 + 0.8 * fertility)` km2 of land, in the best places that are left, with at most 1400 people.
+- Two webs of links. Towns are joined to towns (motorways and main roads); every village is joined to its neighbours (local roads and lanes). The second web is laid after the first and pays less on a road that is already there, so small roads run into the great ones.
+- A road does not go straight up a steep side: above 7.5% for a motorway, 10% for a main road and 15% for a small one the step is forbidden and the way goes around. A village that no road can reach is not built.
+- Within 220 m of a road the ground costs 2.5 times as much, so two roads do not run side by side. For a small road a bridge over a wide river costs five times as much as for a main one, so it goes to the bridge that is there.
+- The way is searched inside an ellipse around the two ends, not on the whole map: the same result in a fraction of the time.
+
 ## World styles in the viewer
 
 A style draws the finished picture twice: first the scene, on a picture of its own that also keeps the distance $z$ of every point, then one pass over it.
