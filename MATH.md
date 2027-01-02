@@ -686,9 +686,9 @@ $$\Delta z = 0.16 \cdot 111 \cdot \min(0.7, s) \cdot n(x, y), \qquad \Delta z = 
 
 **Ten rounds of rain.** Each point drains to its steepest neighbour $j$ at distance $L$, and from the sea upwards
 
-$$z_i \leftarrow \frac{z_i + f z_j}{1 + f}, \qquad f = \frac{P\, k_i \sqrt{\min(A_i, 3\ \text{km}^2) - A_0 k_i}}{L}\, 0.9\, d$$
+$$z_i \leftarrow \frac{z_i + f z_j}{1 + f}, \qquad f = 0.9 \cdot d \cdot P \cdot k_i \cdot \frac{\sqrt{\min(A_i, 3 \text{ km}^2) - A_0 k_i}}{L}$$
 
-with $A_i$ the area upstream, $k_i$ the softness of the rock, $d$ = 28 m, $P$ = 0.0025 and $A_0$ = 6000 m2, the area a gully needs to begin. No slope stays steeper than $\max(0.62,\ 0.85 s + 0.2)$. Then soil creeps: hollows fill twice as fast as ridges wear down.
+with $A_i$ the area upstream, $k_i$ the softness of the rock, $d$ = 28 m, $P$ = 0.0025 and $A_0$ = 6000 m2, the area a gully needs to begin. No slope stays steeper than $\max(0.62, 0.85 s + 0.2)$. Then soil creeps: hollows fill twice as fast as ridges wear down.
 
 **Same mountain as before.** After each round the mean height lost around each coarse point is given back, spread over the fine ones. So ranges and valleys stay where they were, and only the shapes smaller than a cell change.
 
