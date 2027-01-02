@@ -28,6 +28,8 @@ The most realistic maps are those up to 15 km. At 100 km there is a point every 
 
 The strange things you found are kept only in your browser. Near one a card shows its name, how rare it is and its story: the button switches between Italian and English. There are a hundred kinds. White light means common, green uncommon, blue rare, purple epic, gold legendary. On maps of 1000 km they are as large as the symbols of the towns.
 
+On maps of 100 and 1000 km the **Info** tab also says why each large city stands where it does.
+
 Driving and walking work on maps up to 100 km; on 1000 km maps roads and towns are symbols. The page follows the light or dark theme of your computer.
 
 ## A real place

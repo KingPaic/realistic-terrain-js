@@ -153,6 +153,32 @@ A village is a few houses along a road. As it grows, its shape changes:
 
 ![An old centre inside its ring of trees, regular streets outside](examples/new_city.jpg)
 
+### 🌆 Great cities, and why they are there
+
+On the big maps (100 and 1000 km) a metropolis can grow. You do not choose it: **the land decides**, and the map tells you why.
+
+To teach it, we looked at the whole Earth. We cut it into 20,000 pieces as large as one map and asked each: what is your climate, do you touch the sea, how big is your largest city? The answers are clear. Mild coasts are crowded, deserts and cold forests are almost empty.
+
+So the map asks three questions:
+
+1. **How many people can live here?** As many as in real places with the same climate.
+2. **Is there room?** Almost every real great city has more than 100 km² of flat ground around it. Without that, none starts.
+3. **What kind of city fits?**
+
+| The land | The city |
+|---|---|
+| Water near, little flat ground | grows **upwards**, like New York |
+| Flat everywhere, dry or warm | **spreads** in low suburbs, like Melbourne |
+| Inland, cool and green | grows in **rings**, like Paris |
+| A Mediterranean shore with little room | **square blocks**, all the same height, like Barcelona |
+| A wet plain by the sea, crowded | **many centres**, like Tokyo |
+
+If there are not enough people for a metropolis, you get a **mixed city**: an old town with crooked streets and a church in the middle, straight new quarters around it, and works at the edge. With even fewer, a town as before.
+
+![An old town with crooked streets, new regular quarters around it](examples/city_mixed.jpg)
+
+The houses change too: glass towers and brick houses with fire escapes, pale stone with grey roofs, white verandas. And the ground is grey, as in a real city: pavement and asphalt, with green left for parks and some courtyards.
+
 ### 🧺 Who makes what
 
 When the towns are there, the computer asks a simple question: can these people live on what they make?

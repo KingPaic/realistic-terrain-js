@@ -64,3 +64,14 @@ The code holds only a few numbers for each place, worked out by us. No station r
 | Climate map in `examples/climate_real_vs_model.jpg` | [CHELSA V2.1](https://www.chelsa-climate.org/datasets/chelsa_climatologies), Karger and others, CC0. Changed: cut out, coloured and shaded |
 | Land cover by height in `examples/climate_belts.svg` | NASA MODIS MCD12Q1 v6.1, via ORNL DAAC. Changed: counted by height |
 | Relief | [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) |
+
+## Cities in src/cities.js
+
+The code holds only a table of shares worked out by us, and the sizes we measured in some real cities. No lists of cities, climate files or maps are included.
+
+| Data | Credit |
+|---|---|
+| Places and people | [GeoNames](https://www.geonames.org/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed: counted by climate |
+| Climate | [CRU CL 2.0](https://crudata.uea.ac.uk/cru/data/hrg/), M. New, D. Lister, M. Hulme, I. Makin, 2002, *A high-resolution data set of surface climate over global land areas*. Changed: turned into Köppen classes and counted |
+| Relief | [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) |
+| Buildings and streets of the real cities | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL, and [Overture Maps](https://overturemaps.org/). Changed: only counts and sizes |

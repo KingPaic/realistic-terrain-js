@@ -733,6 +733,81 @@ Roads and towns are planned on the coarse grid, where one point of the ground st
 - Within 220 m of a road the ground costs 2.5 times as much, so two roads do not run side by side. For a small road a bridge over a wide river costs five times as much as for a main one, so it goes to the bridge that is there.
 - The way is searched inside an ellipse around the two ends, not on the whole map: the same result in a fraction of the time.
 
+## Great cities
+
+On maps of 100 and 1000 km the land decides whether it carries a great city, a middle one, or only towns with their works on one side. Nobody chooses. Each city keeps its reason in `people.places[].why`, and the viewer shows it under Info.
+
+![A great city by a river: towers, blocks, rows of houses and works](examples/city_great.jpg)
+
+### How many people
+
+The rule is read from the real world. We cut the land of the whole Earth into about 20,000 pieces of 100 × 66 km. For each one we took the climate (Köppen's classes, from monthly means of temperature and rain), how much sea it has, and the people of its largest city. That gives, for every climate and with or without sea, a curve
+
+$$P = Q_{c,s}(u), \qquad 0 \le u \le 1$$
+
+where *u* is the share of pieces that are emptier. Some points of it, in thousands of people:
+
+| Climate | With sea: half / 9 in 10 / 98 in 100 | Inland: half / 9 in 10 / 98 in 100 |
+|---|---|---|
+| Temperate, humid | 77 / 1201 / 7872 | 33 / 511 / 2107 |
+| Mediterranean | 87 / 877 / 2938 | 56 / 450 / 1798 |
+| Continental | 50 / 742 / 7102 | 21 / 331 / 1434 |
+| Savanna | 55 / 679 / 3018 | 18 / 180 / 973 |
+| Rainforest | 36 / 411 / 1653 | 0 / 79 / 527 |
+| Steppe | 20 / 472 / 1303 | 0 / 119 / 723 |
+| Desert | 0 / 242 / 1068 | 0 / 32 / 355 |
+| Boreal | 0 / 0 / 181 | 0 / 0 / 80 |
+
+A zero means that less than that share of the pieces has a town of 15,000 people.
+
+The biome of the ground gives *c*. The seed gives *u*, between .72 and 1 at the normal setting: the fuller quarter of the real pieces, because a map is made to be visited. With few people it is between .2 and .8, with many above .93. The second, third and fourth city follow the shares measured in the same pieces: half of them are below .19, .07 and .02 of the first. A map of 1000 km holds up to 100 such pieces, so its *k*-th city is the one at
+
+$$u_k = 1 - \frac{k}{n}$$
+
+with *n* the number of pieces that are land, and twelve cities at most.
+
+### Where, and what kind
+
+A place for a city needs flat ground. Around 90 real cities above 700,000 people, the land flatter than 12.5% within 8.5 km measures 212 km² in the middle case, and 95 in 100 have more than 104 km². So below 104 km² no great city starts, and a city never has more than 11,000 people per km² of flat ground.
+
+| People | What is built |
+|---|---|
+| above 700,000 | a **great city**: towers in the middle, then blocks, rows, houses with gardens, works, motorway ring |
+| 110,000 to 700,000 | a **mixed one**: an old town with bent streets in the middle, planned quarters around it, a small business centre, works |
+| below | a **town** as on the small maps, with its works on one side |
+
+Five plans are taken from real cities. Each gets a score from the flat ground *A*, the distance from the sea, the climate and the people, and the highest wins:
+
+| Plan | It wins where |
+|---|---|
+| New York | there is water near and little flat ground |
+| Melbourne | the ground is flat on every side, and the climate dry or warm |
+| Paris | it is inland, in a cool and green country |
+| Barcelona | the climate is Mediterranean and the room is little |
+| Tokyo | it is a wet plain by the sea with millions of people |
+
+We gave the rule 27 real cities. It picks the plan we had written down for 18 of them. The others are mostly on the edge between two: it takes San Francisco for a Barcelona and Houston for a Paris. The weights are set by hand, not fitted.
+
+### The plan
+
+The streets start as a regular net, of squares or of rings and spokes, turned along the nearest shore or river. Farther from the middle a smooth noise bends it. In a mixed city the same net is pulled hard near the centre, so the old town and the new quarters are one piece:
+
+$$\mathbf{x}' = \mathbf{x} + v(d) \mathbf{n}(\mathbf{x}), \qquad v = \text{clamp}(1.5 - d / r_0)$$
+
+with *d* the distance from the middle and *r*₀ the radius of the old town, 900 to 1900 m. What a block is for depends on *d*, after Alonso: who pays most is nearest. The number of business centres grows with people to the power .64 (Louf and Barthelemy), the radius is 7 m times the root of the people (Lemoy and Caruso). Motorways stand 8 m above the streets and come down to the ground at the edge.
+
+### Checked against real cities
+
+| | Real | Generated |
+|---|---|---|
+| Middle of a great city, ground covered | Melbourne 54%, Chicago 47%, New York 60% | 41% |
+| Heights there: half, 9 in 10, highest | Melbourne 20 / 83 / 253 m | 26 / 71 / 179 m |
+| Streets there | 23 to 25 km per km² | 11 km per km² |
+| Ground covered 2 to 3 km out | 11 to 37% | 14% |
+| Buildings per hectare there | 3 to 16 | 6.4 |
+
+The real ones were measured on open maps of New York, Chicago and Melbourne, the generated one is coast, seed 1, with 909,000 people. It has fewer streets and fewer, larger buildings than a real city: a computer could not draw them all.
+
 ## World styles in the viewer
 
 A style draws the finished picture twice: first the scene, on a picture of its own that also keeps the distance $z$ of every point, then one pass over it.

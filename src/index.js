@@ -50,7 +50,7 @@
       list = list.filter(r => { const end = key(r.points[r.points.length - 1]); if (was.has(end) && !on.has(end)) return false; let l = 0; for (let i = 1; i < r.points.length; i++) l += Math.hypot(r.points[i][0] - r.points[i - 1][0], r.points[i][1] - r.points[i - 1][1]) * C; return l > Math.max(600, 8 * C) || !was.has(end) || r.points.slice(0, -1).some(p => fed.has(key(p))); }); if (list.length === n) break; }
     return list;
   }
-  /** generateTerrain({ type, seed, size ('S' | 'M' | 'L' | '100km' | '1000km') | width+height, cellSize, word, plains, riverArea, steps, people, traffic, density, lakes, falls })
+  /** generateTerrain({ type, seed, size ('S' | 'M' | 'L' | '100km' | '1000km') | width+height, cellSize, word, plains, riverArea, steps, people, traffic, density, city, lakes, falls })
    *  -> { type, seed, width, height, cellSize, heights: Float32Array (metres, sea <= 0, row by row from the top left),
    *       maxHeight, landShare, stretch (how much flatter than a 10 km map: multiply heights by it for a similar look), rivers: [{ order, points: [[x, y, upstreamKm2, metres], ...] }], flow: Float32Array (upstream km2 per cell),
    *       climate: { temperature (C), rain (mm a year), humidity (%), snowMonths (x 10), wind (degrees it comes from), lines: { trees, snow } in metres of the real place, scale, low: real height = low + scale * height },
@@ -90,11 +90,11 @@
     if (rk) { const q = out.hardness = new Float32Array(W * H), s = G / rk.dx; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const X = Math.max(0, Math.min(rk.w - 1.001, (rk.w - 1) / 2 + (x - (W - 1) / 2) * s)), Y = Math.max(0, Math.min(rk.h - 1.001, (rk.h - 1) / 2 + (y - (H - 1) / 2) * s)), i = (Y | 0) * rk.w + (X | 0), u = X % 1, v = Y % 1; q[y * W + x] = -Math.log(Math.max(1e-6, (rk.k[i] * (1 - u) + rk.k[i + 1] * u) * (1 - v) + (rk.k[i + rk.w] * (1 - u) + rk.k[i + rk.w + 1] * u) * v) / 0.02); } }   // 0 = average rock, above = harder
     if (tarns) water.dig(out, tarns); if (o.falls !== false) water.falls(out); if (tarns || out.falls && out.falls.length) water.wear(out); Object.assign(out, soil.ground(out)); 
     // the works of people on the water: a dam if there is a large town to drink from it and a narrow valley to close, and the ponds of the farms
-    if (o.dams === undefined ? o.people : o.dams) { if (human.settle({ ...out }, { density: +o.density || 1, scout: true }).some(p => p.people >= water.CITY)) { const k = water.lakes(out, out.rivers, true); if (k) water.dig(out, k); } water.ponds(out); delete out.lines; }
+    if (o.dams === undefined ? o.people : o.dams) { if (human.settle({ ...out }, { density: +o.density || 1, city: o.city, scout: true }).some(p => p.people >= water.CITY)) { const k = water.lakes(out, out.rivers, true); if (k) water.dig(out, k); } water.ponds(out); delete out.lines; }
     if (rec) { out.steps = rec.film(before, up, C, max); if (high_) rec.frost(out.steps, frosted); if (waves && C < 60) rec.frost(out.steps, z, 'Waves cut the headlands and build the beaches'); } out.asked = { type: o.type, seed, ...(o.width || o.height ? { width: W, height: H, cellSize: C } : { size: SIZES[o.size] ? o.size : 'M' }), ...(o.type === 'word' ? { word: String(o.word || 'HELLO') } : {}), ...(o.plains ? { plains: true } : {}), ...(o.riverArea ? { riverArea: o.riverArea } : {}) }; if (o.people) settle(out, o); if (o.people && o.economy) (node ? require('./economy.js') : root.TerrainEconomy).economy(out); if (dense && !o.later) sharpen(out); return out;
   }
   // asked: what was asked for, so that a saved map can say how to make it again
-  function settle(t, o) { const traffic = +(o && o.traffic) || 1, density = +(o && o.density) || 1; Object.assign(t.asked || (t.asked = { type: t.type, seed: t.seed }), { traffic, density }); return human.settle(t, { traffic, density }); }
+  function settle(t, o) { const traffic = +(o && o.traffic) || 1, density = +(o && o.density) || 1; const city = o && o.city; Object.assign(t.asked || (t.asked = { type: t.type, seed: t.seed }), { traffic, density }, city ? { city } : {}); return human.settle(t, { traffic, density, city }); }
   // the finer ground of the big maps, made after roads and towns: see src/finer.js
   function sharpen(t, o) { if (t.cellSize > 60) t.finer = fine.finer(t, o); if (t.cellSize > 500 && t.finer.points > 2e6 * (t.finer.k / 4) ** 2) t.stretch = 1;   /* with its real mountains the map needs no taller drawing */ return t; }
   const data = node ? require('./data.js') : root.TerrainData;

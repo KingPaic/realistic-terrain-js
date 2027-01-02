@@ -9,7 +9,7 @@
   const CARS = [[178, 40, 36], [224, 226, 228], [60, 84, 130], [40, 42, 46], [150, 154, 158], [196, 198, 200], [84, 100, 84]], WOOD = [120, 84, 54], IRON = [58, 62, 64], STONE = [176, 168, 150], HEDGE = [66, 92, 44], WHITE = [232, 232, 226];
 
   function near(t, high, KINDS, free = () => true, o_ = {}) {   // o_.traffic: true puts still cars on the main roads, for a picture. Otherwise cars stand only in car parks
-    const { width: W, height: H, cellSize: C, people: P, use } = t, ox = (W - 1) / 2 * C, oy = (H - 1) / 2 * C, key = (i, j) => j * 100003 + i, B = 40, houses = new Map(), ways = new Map(), cells = new Map(), home = new Map(), looks = Houses.dress(t, false, t.real ? [] : null), extra = new Map();
+    const { width: W, height: H, cellSize: C, people: P, use } = t, ox = (W - 1) / 2 * C, oy = (H - 1) / 2 * C, key = (i, j) => j * 100003 + i, B = 40, houses = new Map(), ways = new Map(), cells = new Map(), home = new Map(), looks = Houses.dress(t, false, t.real || P.many ? [] : null), extra = new Map();
     const add = (m, k, v) => { const e = m.get(k); e ? e.push(v) : m.set(k, [v]); };
     P.buildings.forEach((b, n) => { const x = b.x * C, y = b.y * C; add(houses, key(Math.floor(x / B), Math.floor(y / B)), b); add(home, key(Math.floor(x / SIZE), Math.floor(y / SIZE)), [b, n]); });
     // what somebody drew in the real place: hedges and walls (cut in pieces of 4 m), zebra crossings, lamps, fountains, benches
@@ -39,7 +39,7 @@
       const bench = (x, y, a, g) => { const c = Math.cos(a), s = Math.sin(a); for (const i of [-.7, .7]) box(x + c * i, y + s * i, .08, .45, a, g, 0, .42, IRON); box(x, y, 1.8, .45, a, g, .42, .48, WOOD); box(x - s * -.24, y + c * -.24, 1.8, .05, a, g, .55, .92, WOOD); };
       const lamp = (x, y, a, g, tall, old) => { const c = Math.cos(a), s = Math.sin(a), K = old ? [38, 46, 44] : [150, 154, 156]; box(x, y, .34, .34, a, g, -.3, .5, K); box(x, y, .12, .12, a, g, .5, tall, K, true); if (old) { box(x, y, .36, .36, a, g, tall, tall + .5, [250, 236, 190]); box(x, y, .5, .5, a, g, tall + .5, tall + .62, K); box(x, y, .2, .2, a, g, tall + .62, tall + .8, K); } else { bar([x, g, y, tall], [x + c * 1.5, g, y + s * 1.5, tall + .35], .05, K); box(x + c * 1.8, y + s * 1.8, .8, .26, a, g, tall + .28, tall + .4, K); box(x + c * 1.8, y + s * 1.8, .66, .2, a, g, tall + .24, tall + .28, [250, 240, 206]); } };
 
-      if (t.real) Houses.dress(t, false, here.map(e => e[1])); const own = extra.get(key(I, J)) || [], lit = own.some(e => e[0] === 'lamp');
+      if (t.real || P.many) Houses.dress(t, false, here.map(e => e[1])); const own = extra.get(key(I, J)) || [], lit = own.some(e => e[0] === 'lamp');
       for (const [b, n] of here) house(b, rand(n * 7411 + 91), looks[n]);
       function house(b, r, L) {
         const x = b.x * C, y = b.y * C, c = Math.cos(b.angle), s = Math.sin(b.angle), w = b.width, d = b.depth, g = b.base, at = (i, j) => [x + c * i - s * j, y + s * i + c * j], drop = b.ground - b.base, long = w >= d, tall = b.height, part = (i, j, w_, d_, y0, y1, k, open) => { const q = at(i, j); box(q[0], q[1], w_, d_, b.angle, g, y0, y1, k, open); };

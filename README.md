@@ -216,6 +216,16 @@ A village is a few houses along a road. As it grows, its shape changes:
 
 </details>
 
+### 🌆 Great cities, where the land can carry them
+
+On maps of 100 km metropolises grow (on those of 1000 km they are symbols), with towers, suburbs, works and motorways. You do not choose where: the land does, from its climate, its flat ground and its water, the way real cities are spread over the Earth. The Info tab tells you why each one is there.
+
+![From the whole city down to its towers](examples/cities.gif)
+
+| A great city | An old town with new quarters around it |
+|---|---|
+| ![A great city by a river: towers, blocks, rows of houses and works](examples/city_great.jpg) | ![An old town with crooked streets, new regular quarters around it](examples/city_mixed.jpg) |
+
 ## 🧺 5. Everybody gets a job
 
 The people need food, timber, stone, metal, power and a hospital. Each place does the work it does best with what nature gave it, and trades the rest with the others, until the area can supply itself. Quarries, mines, sawmills, wind farms and power stations are then built where they are needed.
@@ -452,7 +462,8 @@ T.request({ terrain: map, want: ['rivers', 'buildings'] }).layers;
 - The sea floor is a plain smooth ramp.
 - Close to the camera the viewer smooths the surface and adds a fine grain, a few tiles at a time. This is only for looking: the files keep the original cells.
 - With `--plains`, and for islands and fjords at 100 km and above, an older and less realistic model is used. `hills` and `coast` ignore `--plains`.
-- The plan of roads and towns copies Italian hill country everywhere; only the look of the houses changes with the place. Roads and towns make an M map take about 5 to 20 s in total. A 100 or 1000 km map with houses takes about one to three minutes, more on a slow computer; the viewer works in the background and stays usable. At 1000 km towns and roads are drawn 8 times larger than life, so one building stands for a whole block, and there are no tunnels.
+- The plan of roads and towns copies Italian hill country on the small maps, and real great cities on those of 100 and 1000 km; only the look of the houses changes with the place. Roads and towns make an M map take about 5 to 20 s in total. A 100 or 1000 km map with houses takes about one to three minutes, more on a slow computer; the viewer works in the background and stays usable. At 1000 km towns and roads are drawn 8 times larger than life, so one building stands for a whole block, and there are no tunnels.
+- Great cities make a 100 km map heavier: about 60,000 to 125,000 houses, and one to two more minutes to wait. They were not tried on a real phone. They have fewer streets and fewer, larger buildings than real ones, and the plan of a city (New York, Melbourne, Paris...) is chosen by rules with weights set by hand.
 - The economy shares out work, not money: there are no wages and no transport costs. How good each way of working is, and how rich the deposits are, is our estimate.
 - Rivers are still a little too steep at the top and too flat at the bottom, and high mountains have more small tops than real ones.
 - Browsers and Node round some mathematical functions differently in the last digit. Between Node and Chrome the ground of the map we compared was identical, but a few houses and jobs differed. To pass on a map exactly, export it instead of sending the seed.
@@ -465,6 +476,8 @@ This folder is also a skill: copy it to `~/.claude/skills/realistic-terrain`.
 ## Credits
 
 The figures on roads, buses, bridges and houses were measured on data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL.
+
+How large a city gets was learnt from [GeoNames](https://www.geonames.org/) (CC BY 4.0), the 10' climate of New and others, 2002 ([CRU CL 2.0](https://crudata.uea.ac.uk/cru/data/hrg/)), and [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/).
 
 The method comes from published work; the code was written from scratch.
 
