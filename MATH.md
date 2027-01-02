@@ -670,11 +670,62 @@ A town is a tree of ways. Every street gets the width of the widest path that le
 
 Where three ways meet and the two widest do not go straight on (the angle between them is less than 130 degrees), a small roundabout of 9 m is laid. A house that stands in the middle of a way is not built; a way that only reaches a house stops at its wall.
 
-The price of a motorway viaduct of height `h` grows with `0.03 (h - f) + 0.003 (h - f)^2`, `f` the height where a bank of earth would do. A tunnel more than 20 m under a stream needs no room for its floods. Before, one stream high up could keep a motorway on piers for 3 km; now it goes under it and comes out on the ground.
+The price of a motorway viaduct of height `h` grows with `0.03 (h - f) + 0.003 (h - f)^2`, `f` the height where a bank of earth would do. A tunnel more than 20 m under a stream needs no room for its floods. Otherwise one stream high up could keep a motorway on piers for 3 km; this way it goes under it and comes out on the ground.
+
+## Dynamic density
+
+Code: [src/finer.js](src/finer.js). The result is in `t.finer`; `reader(t)(x, y)` gives the metres to add to the coarse ground.
+
+The maps of 100 km and 1000 km keep a coarse grid of step $C$ (111 m or 1 km) for climate, rivers, roads and towns. Then erosion runs once more on a grid $K = 4$ times finer, and only the difference from the coarse ground is kept, where there is one.
+
+![White: points every 111 m. Orange: the added ones, every 28 m](examples/density_points.jpg)
+
+**Start.** The coarse heights are enlarged with Catmull-Rom interpolation. The valleys of a coarse grid run along its axes, so the surface is bent by a smooth noise, by up to about one cell. Then the slopes $s$ get a first unevenness, from which the water chooses its ways:
+
+$$\Delta z = 0.16 \cdot 111 \cdot \min(0.7, s) \cdot n(x, y), \qquad \Delta z = 0 \text{ where } s < 0.015$$
+
+**Ten rounds of rain.** Each point drains to its steepest neighbour $j$ at distance $L$, and from the sea upwards
+
+$$z_i \leftarrow \frac{z_i + f z_j}{1 + f}, \qquad f = \frac{P\, k_i \sqrt{\min(A_i, 3\ \text{km}^2) - A_0 k_i}}{L}\, 0.9\, d$$
+
+with $A_i$ the area upstream, $k_i$ the softness of the rock, $d$ = 28 m, $P$ = 0.0025 and $A_0$ = 6000 m2, the area a gully needs to begin. No slope stays steeper than $\max(0.62,\ 0.85 s + 0.2)$. Then soil creeps: hollows fill twice as fast as ridges wear down.
+
+**Same mountain as before.** After each round the mean height lost around each coarse point is given back, spread over the fine ones. So ranges and valleys stay where they were, and only the shapes smaller than a cell change.
+
+**Where it may show.** A weight from 0 to 1 is zero on roads, houses, water and banks and reaches 1 about two and a half cells away. Near a river the ground is also held between two limits that rise from the level of the water, so a stream never has lower ground beside it because of the finer points.
+
+**What is kept.** The difference is stored in squares of 32 × 32 cells, in steps of 3 cm. A square that nowhere changes by more than 0.6 m is dropped. Three maps of 100 km, from 0.54 million coarse points:
+
+| Map | Cells that change | Points in all |
+|---|---|---|
+| `mountains` 4 | 95% | 9.6 million |
+| `fjords` 635940 | 67% | 8.3 million |
+| `coast` 206866 | 53% | 6.8 million |
+
+![Orange: where the ground changes, darker and stronger for more metres. Grey: where the coarse points are enough](examples/density_where.jpg)
+
+**1000 km.** Lengths and heights are divided by the same number, 9, so slopes stay and the same rules hold on points 250 m apart, with $P$ = 0.02 and a steepest slope of 0.9. Valleys one to five km wide are missing from a grid of 1 km, and real mountains are made of them: hills of that size are added first, as high as the land is rugged. Near the camera a second pass works on windows of 16 cells, with a point every 31 m. Each window is made when it is needed, always the same for the same seed, and fades into its neighbours.
+
+**Streams on the coarse grid.** At 100 km a stream that follows the cells can lie tens of metres above the bottom of its valley. So each line slides sideways towards lower ground, ten times, smoothed each time. A point is still bad if the ground beside it is more than 7 m lower, or if it would need a cut deeper than 9 m. A small stream with more than 22% of bad points is left out, or only its upper part if the rest is good. Rivers with more than 90 km2 upstream always stay. In `fjords` 635940 this removes 26% of the length of the streams, in `mountains` 4 and `coast` 206866 1%.
+
+**Checked against real land.** Windows of 15 × 10 km with more than 1500 m between top and bottom, read every 25 m: 9 real places, 20 windows from the three maps above. Unevenness is the mean of $|z_1 - 2 z_2 + z_3|$ for three points in a row at that distance. Middle values:
+
+| | Real | 111 m only | Dynamic density |
+|---|---|---|---|
+| Median slope | 26.3° | 26.0° | 25.0° |
+| Slope of the steepest tenth | 41.9° | 39.2° | 42.3° |
+| Spectral slope (high: small shapes are missing) | 5.4 | 6.2 | 5.1 |
+| Streams, km per km2 | 1.89 | 1.54 | 1.79 |
+| Unevenness over 600 m | 185 m | 189 m | 195 m |
+| Unevenness over 150 m | 28.9 m | 31.1 m | 34.6 m |
+
+Streams, steep slopes and spectrum come closer to the real ones, and the large shapes stay as they were. Over 150 m the ground was already a little too uneven and is now more so.
+
+At 1000 km one mountain zone of 150 × 99 km, read every 250 m, went from a spectral slope of 10.2 to 5.6 (Alps, Andes, Himalaya and Caucasus: 4.5 to 5.1) and from a median slope of 9° to 18° (21° to 23°).
 
 ## Maps of 100 km
 
-Here one point of the ground stands for 111 m, so the same rules need other limits:
+Roads and towns are planned on the coarse grid, where one point of the ground stands for 111 m, so the same rules need other limits:
 
 - The towns come first, by the rank-size law. Then the villages, one every `15 / (0.15 + 0.8 * fertility)` km2 of land, in the best places that are left, with at most 1400 people.
 - Two webs of links. Towns are joined to towns (motorways and main roads); every village is joined to its neighbours (local roads and lanes). The second web is laid after the first and pays less on a road that is already there, so small roads run into the great ones.

@@ -24,7 +24,7 @@ It can also **copy a real place**, up to 15 km wide, with its true heights, hous
 ![The viewer: types of land on the left, the map, and its history below](examples/viewer.jpg)
 
 > [!WARNING]
-> **Above 15 km the simulation is not that accurate.** Up to 15 km there is one height every 25 m. A 100 km map has one about every 111 m and a 1000 km map one every km, so small valleys, ridges and streets cannot exist there and the shapes are only a rough likeness. For realistic land use sizes `S`, `M` or `L` (5, 10 and 15 km).
+> **The most realistic maps are those up to 15 km** (sizes `S`, `M` and `L`), with one height every 25 m everywhere. Maps of 100 km and 1000 km add points only where the land is steep: one every 28 m and every 250 m. Their plains, coasts and towns stay simpler, and they take a few minutes and a good computer. [How it works](#-big-maps-more-points-where-the-land-is-steep)
 
 ## 🏔️ 1. The land forms
 
@@ -40,7 +40,7 @@ In the viewer, press **Play** to see this for any map, chapter by chapter, with 
 
 ![The history of a map in the viewer, in the middle of the uplift](examples/viewer_steps.jpg)
 
-There are eleven types, the ones in the pictures above. Maps go from 5 km to 1000 km across; the realistic ones are those up to 15 km.
+There are eleven types, the ones in the pictures above. Maps go from 5 km to 1000 km across; the most realistic ones are those up to 15 km.
 
 <details>
 <summary><b>💡 How it works: rivers against mountains</b></summary>
@@ -85,6 +85,23 @@ Steep slopes slide, valleys get their floors, coasts their beaches. High up, gla
 ![Glaciers and frost carving the high mountains, then the woods](examples/gen_2_refine.gif)
 
 ![The finished range](examples/new_mountains.jpg)
+
+### 🔬 Big maps: more points where the land is steep
+
+A plain looks the same with few points or many. A mountain does not: with a point every 111 m its gullies and side valleys are lost. So a map of 100 km is made twice. First the whole land, coarse. Then the slopes are measured, and where the ground is steep rain runs over it once more, on points four times closer.
+
+| One point every 111 m | The same place with dynamic density |
+|---|---|
+| ![Shaded relief of a mountain valley, blurred, with few shapes](examples/density_before.jpg) | ![The same valley with gullies, ridges and side valleys](examples/density_after.jpg) |
+| ![The same kind of valley in 3D: one smooth slope](examples/density_view_before.jpg) | ![In 3D, with crests and side valleys on the slope](examples/density_view_after.jpg) |
+
+White: the points every 111 m, kept everywhere. Orange: the added ones, every 28 m. The flat valley floor does not need them:
+
+![A flat valley floor with few points and the slopes around it with many](examples/density_points.jpg)
+
+On a map of 1000 km the added points are 250 m apart, and near the camera 31 m. Compared with real mountains, the new ground is closer in the small shapes and as good in the large ones. [The story without the maths](HOW-IT-WORKS.md#-big-maps-look-twice-where-it-is-steep) · [The maths and the numbers](MATH.md#dynamic-density)
+
+### 💧 Lakes, falls and rivers
 
 Water stops where the ground lets it. Streams fall from hanging valleys and dig a pool below, old glaciers leave lakes behind their moraines, farmers dig ponds, and some of the small streams are dry beds of stones. Then the rivers dig their beds once more, and steep banks slide until they rest. A dam is built only where a large town is near and a short wall closes a deep valley. [How it is decided](MATH.md#lakes-and-waterfalls)
 
@@ -317,7 +334,7 @@ node bin/terrain.js --type mountains --seed 8 --size L --out out/alps
 
 Types: `mountains`, `hills`, `coast`, `continent`, `pangea`, `islands`, `fjords`, `canyon`, `atoll`, `amazon`, and `word`, which turns each letter into an island.
 
-Sizes: `S` 5 km, `M` 10 km, `L` 15 km, `100km` (110 m cells) and `1000km` (1 km cells). Every type exists at every size.
+Sizes: `S` 5 km, `M` 10 km, `L` 15 km, `100km` (111 m cells, 28 m on slopes) and `1000km` (1 km cells, 250 m on slopes). Every type exists at every size.
 
 ### One thing at a time
 
@@ -428,17 +445,18 @@ T.request({ terrain: map, want: ['rivers', 'buildings'] }).layers;
 ## Limits
 
 - Tuned on real data for maps 5 to 15 km wide with peaks up to 650 m. The 100 km and 1000 km sizes were compared with 17 real places on a few seeds per type: coasts, islands and mountains mostly fall within or near the range of the real places. Known gaps: canyons have too much flat ground and too much relief between plateau and floor, fjord slopes are too gentle, and the 1000 km Amazon plain is lower than the real one.
+- The finer ground of the big maps is for the 3D view and for code (`t.finer`). Exported heightmaps keep one height every 111 m or 1 km. Phones add half as many points per side, to save memory. Where a small stream of a 100 km map does not fit its valley it is left out.
 - Rock and plant colours use the real shares of one of those places, shown as `t.place`. Where each rock goes follows the hardness used by the erosion; it is not a geological map. On small maps the real height bands are squeezed to fit lower peaks.
 - On those sizes pictures and the 3D view draw the heights taller than they are, or the ranges would look flat. The files keep the true metres.
 - High walls make peaks up to about 800 m on the small maps. They exist for `mountains`, `fjords`, `continent`, `pangea` and `word` up to 100 km, not on 1000 km maps. Set `crags: false` in code to leave them out.
 - The sea floor is a plain smooth ramp.
 - Close to the camera the viewer smooths the surface and adds a fine grain, a few tiles at a time. This is only for looking: the files keep the original cells.
-- With `--plains`, and for islands and fjords at 100 km and above, an older and less realistic model is used. `hills` and `coast` ignore `--plains` and exist only up to `L`.
-- The plan of roads and towns copies Italian hill country everywhere; only the look of the houses changes with the place. Roads and towns make an M map take about 5 to 20 s in total. A 100 or 1000 km map with houses takes about one to two minutes; the viewer works in the background and stays usable. At 1000 km towns and roads are drawn 8 times larger than life, so one building stands for a whole block, and there are no tunnels.
+- With `--plains`, and for islands and fjords at 100 km and above, an older and less realistic model is used. `hills` and `coast` ignore `--plains`.
+- The plan of roads and towns copies Italian hill country everywhere; only the look of the houses changes with the place. Roads and towns make an M map take about 5 to 20 s in total. A 100 or 1000 km map with houses takes about one to three minutes, more on a slow computer; the viewer works in the background and stays usable. At 1000 km towns and roads are drawn 8 times larger than life, so one building stands for a whole block, and there are no tunnels.
 - The economy shares out work, not money: there are no wages and no transport costs. How good each way of working is, and how rich the deposits are, is our estimate.
 - Rivers are still a little too steep at the top and too flat at the bottom, and high mountains have more small tops than real ones.
 - Browsers and Node round some mathematical functions differently in the last digit. Between Node and Chrome the ground of the map we compared was identical, but a few houses and jobs differed. To pass on a map exactly, export it instead of sending the seed.
-- An `L` map takes about 3 to 10 s, the big sizes 10 to 40 s.
+- An `L` map takes about 3 to 10 s, the big sizes one to two minutes even without towns.
 
 ## Use it as a Claude skill
 

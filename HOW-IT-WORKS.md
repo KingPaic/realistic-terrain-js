@@ -2,7 +2,7 @@
 
 Most map generators stack layers of digital static, called *noise*, to make lumpy hills. This one uses noise only to decide **where the earth pushes up** and **how hard the rock is**. Everything else, the valleys, ridges, rivers, roads and towns, is grown by simulating nature and people.
 
-> 🏔️ [Sculpting the land](#1-sculpting-the-land) → 🏜️ [Different landscapes](#2-different-landscapes-same-physics) → 🛣️ [Roads and towns](#3-building-roads-and-towns) → 📦 [Taking the data](#4-taking-the-data) → 🔍 [Keeping it honest](#5-keeping-it-honest)
+> 🏔️ [Sculpting the land](#1-sculpting-the-land) → 🏜️ [Different landscapes](#2-different-landscapes-same-physics) → 🛣️ [Roads and towns](#3-building-roads-and-towns) → 📦 [Taking the data](#4-taking-the-data) → 🔍 [Keeping it honest](#7-keeping-it-honest)
 >
 > Want the formulas? They are in [MATH.md](MATH.md).
 
@@ -70,6 +70,29 @@ Every type of land uses the same water-carving engine, with a few rules of its o
 4. **One more erosion.** Lakes and falls changed the ground, so the streams dig their beds once more, from the top down to the sea. Where they cut too steep, the banks slide. Earth opens wide and soft, hard rock keeps its gorge.
 
 Streams start thin. When two meet, their water adds up, so the river below is wider, but not twice as wide: it is also deeper and faster.
+
+### 🔬 Big maps: look twice where it is steep
+
+Think of a painter with a wall to fill. The sky gets a wide brush, the faces a thin one. A map of 100 km is made in the same way.
+
+1. **Wide brush.** The whole land is made with one point every 111 metres: ranges, big valleys, rivers, towns.
+2. **Where is it steep?** A plain has nothing to hide between two points. A mountain side does: gullies, small ridges, side valleys.
+3. **Thin brush.** On the steep parts three more points are placed between each two, one every 28 metres, and the rain runs again. Water finds its ways down and cuts the gullies by itself.
+4. **Put back the height.** Rain only takes away. So each piece of land is lifted again to the height it had: the mountain keeps its size, only its skin changes.
+5. **Hands off.** Near roads, houses and water the ground stays as it was, or a street would end up in the air.
+
+| One point every 111 m | The same place with dynamic density |
+|---|---|
+| ![Shaded relief of a mountain valley, blurred, with few shapes](examples/density_before.jpg) | ![The same valley with gullies, ridges and side valleys](examples/density_after.jpg) |
+| ![The same kind of valley in 3D: one smooth slope](examples/density_view_before.jpg) | ![In 3D, with crests and side valleys on the slope](examples/density_view_after.jpg) |
+
+White points are the wide brush, orange ones the thin brush:
+
+![A flat valley floor with few points and the slopes around it with many](examples/density_points.jpg)
+
+A map of 1000 km does it twice: first a point every 250 metres on the slopes, then, only around where you are looking, one every 31.
+
+**And the rivers?** With few points a stream may end up half way up the side of its valley. So each one slides down until it lies at the bottom. If a small stream finds no place where it can lie, it is left out: better one stream less than one hanging in the air.
 
 ---
 
@@ -220,6 +243,7 @@ The maps are not just judged by eye. Generated worlds and real places, including
 
 - Generated rivers are a little too steep near the top and too flat near the bottom.
 - Canyon walls look a little more ragged than real ones.
+- On the maps of 100 km the smallest bumps of the mountains are a little rougher than real ones, and a few streams still sit slightly too high.
 - High mountains have more small tops than real ones.
 - Two different browsers may place a few houses differently on the same map: they round some sums in their own way.
 - The economy counts work, not money.

@@ -10,7 +10,7 @@ Open `index.html`, or the [online version](https://kingpaic.github.io/realistic-
 4. Press **Play** at the bottom to see how it took shape.
 5. In **Export** take what you need.
 
-Above 15 km the simulation is not that accurate: one height every 111 m at 100 km, every km at 1000 km. A 100 or 1000 km map with towns takes one to two minutes; you can keep using the page meanwhile.
+The most realistic maps are those up to 15 km. At 100 km there is a point every 111 m on the plains and every 28 m on the slopes; at 1000 km every km and every 250 m, and every 31 m near the camera: that last ground appears a moment after you arrive. **Info** shows how many points the map has. A 100 or 1000 km map with towns takes about one to three minutes; you can keep using the page meanwhile.
 
 | To | Do this |
 |---|---|
@@ -85,7 +85,7 @@ The page looks at the graphics card and picks one of four levels: lowest, low, m
 
 You can choose by hand in **View → Detail**. Sharpness and the number of trees change at once, smooth edges and the pictures of the trees when you open the page again. `?detail=0` to `?detail=3` in the address does the same for one visit.
 
-If the browser closes the page, or takes the graphics card away, the page opens again at the same view with a lighter level. If even the lightest is too much, you get the map from above, and a click on **3D** tries again. **View → Detail** then says what happened: that line helps if you report the problem. The land is the same at every level: only the drawing changes.
+If the browser closes the page, or takes the graphics card away, the page opens again at the same view with a lighter level. If even the lightest is too much, you get the map from above, and a click on **3D** tries again. **View → Detail** then says what happened: that line helps if you report the problem. The land is the same at every level: only the drawing changes. One exception: on maps of 100 and 1000 km phones, and the lowest level, add fewer points on the slopes (one every 56 m and every 500 m), so small gullies are softer there.
 
 ## What you are looking at
 
